@@ -6,12 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="3.4.5">
+<meta name="version" content="3.4.6">
 <title>Nathan's Ocean HQ</title>
 <script>
 // Cache bust
 (function(){
-  var v='3.4.5';
+  var v='3.4.6';
   var url=window.location.href;
   var m=url.match(/[?&]v=([^&]*)/);
   if(!m||m[1]!==v){
@@ -790,15 +790,8 @@ body.theme-night {
 
   <!-- ─── HOME PANEL ─── -->
   <div id="panel-home">
-    <!-- Galaxy teaser -->
-    <div id="galaxyTeaser" onclick="showToast('📡 Signal too faint to decode... more coming after winter break! 🚀')" style="background:linear-gradient(135deg,#1a0a4e,#0d0a2e 60%,#2a1060);border:2px solid #a78bfa;border-radius:14px;padding:12px 14px;margin-top:8px;display:flex;align-items:center;gap:12px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 0 14px rgba(167,139,250,.45)">
-      <div style="font-size:1.8rem;animation:galaxyPulse 2.2s ease-in-out infinite">📡</div>
-      <div style="flex:1">
-        <div style="font-family:'Fredoka One',cursive;font-size:.92rem;color:#fbbf24;letter-spacing:.03em">⚠️ INCOMING TRANSMISSION</div>
-        <div style="font-size:.72rem;color:#e6e0ff;line-height:1.4;margin-top:2px">Something is coming from deep space. Orcalus has been picking up strange signals... 🌌</div>
-      </div>
-      <div style="font-size:1.3rem;animation:galaxyPulse 2.2s ease-in-out infinite .6s">🪐</div>
-    </div>
+    <!-- Mission Control card: Galaxy teaser + Story Quest in one (see renderMissionCard) -->
+    <div id="missionCard"></div>
     <style>@keyframes galaxyPulse{0%,100%{opacity:.55;transform:scale(.92)}50%{opacity:1;transform:scale(1.08)}}</style>
 
     <!-- Games teaser banner — tapping scrolls to games below -->
@@ -812,9 +805,6 @@ body.theme-night {
       </div>
       <div style="font-size:.8rem;color:rgba(255,255,255,.9);font-family:'Fredoka One',cursive">Tap ↓</div>
     </div>
-
-    <!-- Winter Break Edition: Story Quest (teaser from Dec 14, unlocks Dec 20 — see renderStoryQuestBanner) -->
-    <div id="storyQuestBanner"></div>
 
     <!-- Ocean fact FIRST - sets the tone! -->
     <div class="fact-card" id="factCard" style="margin-top:4px">
@@ -1047,7 +1037,7 @@ body.theme-night {
 </div><!-- end scroll -->
 
 <!-- version footer -->
-<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.5</div>
+<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.6</div>
 
 <!-- ═══════════════════════ BOTTOM NAV ═══════════════════════ -->
 <div class="bottom-nav">
@@ -4111,25 +4101,46 @@ function saveStoryTemplate(){
   save();showToast('Story Quest emails saved!');
 }
 
-// Story Quest home banner: nothing before Dec 14, teaser Dec 14–19, playable from Dec 20
+// Mission Control card: one card for the Galaxy teaser + Story Quest.
+// Dec 14-19 locked teaser with countdown, from Dec 20 playable; each cleared Story Quest world decodes 1 of 4 signal bars.
 var SQ_TEASER='2026-12-14', SQ_UNLOCK='2026-12-20';
-function renderStoryQuestBanner(){
-  var el=document.getElementById('storyQuestBanner');if(!el)return;
+var SQ_WORLDS=[[1,5],[6,8],[9,10],[11,17]];
+var _sqDone={};
+try{var _sqLS=JSON.parse(localStorage.getItem('storyQuestV2')||'null');if(_sqLS&&_sqLS.done)_sqDone=_sqLS.done;}catch(e){}
+function sqWorldsCleared(){
+  return SQ_WORLDS.filter(function(w){for(var n=w[0];n<=w[1];n++){if(!_sqDone[n])return false;}return true;}).length;
+}
+function watchStoryQuest(){
+  try{onSnapshot(doc(db,'nathanhq','storyQuest'),function(snap){
+    if(snap.exists()&&snap.data().json){try{_sqDone=JSON.parse(snap.data().json).done||{};}catch(e){}}
+    renderMissionCard();
+  },function(){});}catch(e){}
+}
+function renderMissionCard(){
+  var el=document.getElementById('missionCard');if(!el)return;
   var d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-  var box='display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;background:linear-gradient(135deg,#0b1030,#2b3aa8);border:3px solid #7fe3ff;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 4px 0 #070a22';
   if(today<SQ_TEASER){el.innerHTML='';return;}
-  if(today<SQ_UNLOCK){
+  var locked=today<SQ_UNLOCK,cleared=locked?0:sqWorldsCleared();
+  var box='display:flex;flex-direction:column;gap:8px;text-decoration:none;background:linear-gradient(135deg,#1a0a4e,#0b1030 55%,#2b3aa8);border:3px solid #a78bfa;border-radius:14px;padding:12px 14px;margin:8px 0;box-shadow:0 0 14px rgba(167,139,250,.45),0 4px 0 #070a22';
+  var bars='';for(var i=0;i<4;i++){bars+='<i style="flex:1;height:8px;border-radius:2px;background:'+(i<cleared?'#4dffb0':'#2a2f78')+';border:1px solid '+(i<cleared?'#4dffb0':'#3a46a8')+'"></i>';}
+  var meter='<div><div style="display:flex;gap:4px">'+bars+'</div><div style="font-size:.6rem;color:rgba(255,255,255,.75);margin-top:3px;letter-spacing:.04em">'+(locked?'📡 SIGNAL LOCKED':'📡 SIGNAL '+cleared+' OF 4 DECODED')+'</div></div>';
+  var head,sub,right;
+  if(locked){
     var days=Math.round((new Date(SQ_UNLOCK+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
-    el.innerHTML='<div style="'+box+'"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:1.6rem">🔒❄️</div><div>'+
-      '<div style="font-family:\'Fredoka One\',cursive;font-size:.95rem;color:#7fe3ff">Top Secret Winter Break Mission</div>'+
-      '<div style="font-size:.68rem;color:rgba(255,255,255,.85)">Something big is coming. Get your ideas ready…</div></div></div>'+
-      '<div style="font-size:.8rem;color:#ffd447;font-family:\'Fredoka One\',cursive;text-align:center">'+days+(days===1?' day':' days')+'</div></div>';
-    return;
+    head='⚠️ INCOMING TRANSMISSION';
+    sub='Top Secret Winter Break Mission. Something is coming from deep space. Get your ideas ready… 🌌';
+    right='<div style="font-size:.8rem;color:#ffd447;font-family:\'Fredoka One\',cursive;text-align:center;white-space:nowrap">'+days+(days===1?' day':' days')+'</div>';
+  }else if(cleared>=4){
+    head='🌌 SIGNAL FULLY DECODED!';
+    sub='Orcalus says something big launches after winter break. You earned it! 🚀';
+    right='<div style="font-size:.85rem;color:#ffd447;font-family:\'Fredoka One\',cursive;white-space:nowrap">Open ▶</div>';
+  }else{
+    head='🎮 Story Quest: Make Your OWN Game!';
+    sub='Every world you clear decodes the signal from deep space. 📡';
+    right='<div style="font-size:.85rem;color:#ffd447;font-family:\'Fredoka One\',cursive;white-space:nowrap">Play ▶</div>';
   }
-  el.innerHTML='<a href="story-quest.html" style="'+box+'"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:1.6rem">🎮❄️</div><div>'+
-    '<div style="font-family:\'Fredoka One\',cursive;font-size:.95rem;color:#7fe3ff">Story Quest — Winter Break Edition</div>'+
-    '<div style="font-size:.68rem;color:rgba(255,255,255,.85)">Make your OWN video game!</div></div></div>'+
-    '<div style="font-size:.85rem;color:#ffd447;font-family:\'Fredoka One\',cursive">Play ▶</div></a>';
+  var inner='<div style="display:flex;align-items:center;gap:10px"><div style="font-size:1.7rem;animation:galaxyPulse 2.2s ease-in-out infinite">'+(locked?'📡':'🪐')+'</div><div style="flex:1"><div style="font-family:\'Fredoka One\',cursive;font-size:.95rem;color:#fbbf24">'+head+'</div><div style="font-size:.7rem;color:#e6e0ff;line-height:1.4;margin-top:2px">'+sub+'</div></div>'+right+'</div>'+meter;
+  el.innerHTML=locked?'<div style="'+box+'">'+inner+'</div>':'<a href="story-quest.html" style="'+box+'">'+inner+'</a>';
 }
 
 function buildEmailReport(){
@@ -4561,8 +4572,9 @@ window.buyToy=buyToy;
 window.claimReward=claimReward;
 window.saveStoryTemplate=saveStoryTemplate;
 
-renderStoryQuestBanner();
-setInterval(renderStoryQuestBanner,60*60*1000);
+renderMissionCard();
+setInterval(renderMissionCard,60*60*1000);
+watchStoryQuest();
 loadFromCloud();
 </script>
 </body>
