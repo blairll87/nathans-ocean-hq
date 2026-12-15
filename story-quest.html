@@ -434,7 +434,8 @@ function finishChapter(c){
   if(first){ST.xp=(ST.xp||0)+xp;save();notifyParent(c);}
   $('luText').innerHTML=c.final?'YOU MADE<br>A GAME!':cleared?`🏅<br>${esc(w.nm.toUpperCase())}<br>CLEARED!`:'CHAPTER '+c.n+'<br>COMPLETE!';
   $('luXp').textContent=first?`+${xp} XP`+(cleared?' (WORLD BONUS!)':''):'Already complete ★';
-  $('luNote').textContent=c.final?'You cleared all 4 worlds. Time for the family premiere! 🎉':cleared?`World ${w.n} done! World ${w.n+1} is open.`:'Mom gets a note that you finished this chapter.';
+  const sig=WORLDS.filter(x=>CH.filter(y=>y.sec===x.k).every(y=>isDone(y.n))).length;
+  $('luNote').textContent=c.final?'You cleared all 4 worlds. Time for the family premiere! 🎉'+(cleared?' 📡 Signal fully decoded! Something big is coming after winter break…':''):cleared?`World ${w.n} done! World ${w.n+1} is open. 📡 Signal bar ${sig} of 4 decoded!`:'Mom gets a note that you finished this chapter.';
   $('levelup').style.display='flex';say(c.final?'You made a game!':cleared?w.nm+' cleared!':'Chapter complete!');
   $('luBtn').onclick=()=>{$('levelup').style.display='none';V.screen='map';render();};
 }
