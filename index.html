@@ -6,12 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="3.4.6">
+<meta name="version" content="3.4.7">
 <title>Nathan's Ocean HQ</title>
 <script>
 // Cache bust
 (function(){
-  var v='3.4.6';
+  var v='3.4.7';
   var url=window.location.href;
   var m=url.match(/[?&]v=([^&]*)/);
   if(!m||m[1]!==v){
@@ -1037,7 +1037,7 @@ body.theme-night {
 </div><!-- end scroll -->
 
 <!-- version footer -->
-<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.6</div>
+<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.7</div>
 
 <!-- ═══════════════════════ BOTTOM NAV ═══════════════════════ -->
 <div class="bottom-nav">
@@ -1143,6 +1143,17 @@ body.theme-night {
         <div class="admin-section">
           <div class="admin-section-title">Edit Pet Names &amp; Birthdays</div>
           <div id="petEditList"></div>
+        </div>
+        <div class="admin-section" style="margin-top:12px;border-top:1px solid var(--border);padding-top:14px">
+          <div class="admin-section-title">Undo a mistake</div>
+          <div id="fixStatus" style="font-size:.74rem;color:var(--dim);margin-bottom:10px"></div>
+          <div style="font-size:.78rem;font-weight:800;margin-bottom:4px">Take back stars</div>
+          <input class="admin-input" type="number" id="fixStarsAmount" min="1" placeholder="How many stars to take back?">
+          <button class="admin-btn" onclick="takeBackStars()">Take back stars</button>
+          <div style="font-size:.78rem;font-weight:800;margin:14px 0 4px">Remove an unlocked pet</div>
+          <div style="font-size:.7rem;color:var(--dim);margin-bottom:6px">Removes the pet so Nathan can unlock and name it himself. If his total stars are still above that pet's goal, the naming screen pops up the next time he earns a star, so take back stars first.</div>
+          <select class="admin-input" id="fixPetSelect"></select>
+          <button class="admin-btn" onclick="removeBonusPet()">Remove pet</button>
         </div>
       </div>
 
@@ -3964,6 +3975,7 @@ function showAdminTab(name,el){
   var panel=document.getElementById('ap-'+name);
   if(panel)panel.classList.add('active');
   if(el)el.classList.add('active');
+  if(name==='pets')renderFixTool();
 }
 
 function loadAdminSettings(){
@@ -4077,6 +4089,45 @@ function renderAdminPets(){
       +'<div class="pet-edit-row" style="margin-top:6px"><div class="pet-edit-lbl">Birthday:</div><input class="admin-input" type="date" style="margin:0;flex:1" value="'+(p.birthday||'')+'" onchange="updatePetBirthday('+i+',this.value)"></div>'
       +'</div>';
   }).join('');
+}
+
+
+// Undo-a-mistake tools (Parent Mode → Pets)
+var BONUS_PETS={sea_turtle:'Sea Turtle',octopus:'Octopus',hammerhead:'Hammerhead Shark',giant_squid:'Giant Squid'};
+function renderFixTool(){
+  var st=document.getElementById('fixStatus');if(!st)return;
+  st.textContent='Stars to spend: '+(S.stars||0)+' · Total ever earned: '+(S.totalStarsEarned||0)+' (Giant Squid unlocks at 1000 total)';
+  var sel=document.getElementById('fixPetSelect');if(!sel)return;
+  var opts=[];
+  Object.keys(BONUS_PETS).forEach(function(sp){
+    var pods=(S.pods||[]).filter(function(p){return p.species===sp;});
+    if(pods.length||(S.petUnlocks&&S.petUnlocks[sp])){
+      opts.push('<option value="'+sp+'">'+getPetEmoji(sp)+' '+BONUS_PETS[sp]+(pods.length&&pods[0].name?' (named '+pods[0].name+')':'')+'</option>');
+    }
+  });
+  sel.innerHTML=opts.length?opts.join(''):'<option value="">No unlocked bonus pets</option>';
+}
+function takeBackStars(){
+  var n=parseInt(document.getElementById('fixStarsAmount').value,10);
+  if(!n||n<1){showToast('Type how many stars to take back first');return;}
+  var left=Math.max(0,(S.stars||0)-n);
+  if(!confirm('Take back '+n+' stars? Nathan will have '+left+' stars to spend.'))return;
+  S.stars=left;
+  S.totalStarsEarned=Math.max(0,(S.totalStarsEarned||0)-n);
+  S.weeklyStarsEarned=Math.max(0,(S.weeklyStarsEarned||0)-n);
+  save();updateStars();renderFixTool();
+  document.getElementById('fixStarsAmount').value='';
+  showToast('Took back '+n+' stars');
+}
+function removeBonusPet(){
+  var sp=document.getElementById('fixPetSelect').value;
+  if(!sp){showToast('No bonus pet to remove');return;}
+  if(!confirm('Remove the '+BONUS_PETS[sp]+'? Nathan can unlock and name it himself later.'))return;
+  S.pods=(S.pods||[]).filter(function(p){return p.species!==sp;});
+  if(!S.petUnlocks)S.petUnlocks={};
+  S.petUnlocks[sp]=null; // null (not delete) so the cloud copy is overwritten too
+  save();renderAdminPets();renderPodTab();renderFixTool();
+  showToast(BONUS_PETS[sp]+' removed');
 }
 
 function updatePetName(i,v){if(S.pods&&S.pods[i]){S.pods[i].name=v;save();renderPodTab();}}
@@ -4571,6 +4622,8 @@ window.updatePetBirthday=updatePetBirthday;
 window.buyToy=buyToy;
 window.claimReward=claimReward;
 window.saveStoryTemplate=saveStoryTemplate;
+window.takeBackStars=takeBackStars;
+window.removeBonusPet=removeBonusPet;
 
 renderMissionCard();
 setInterval(renderMissionCard,60*60*1000);
