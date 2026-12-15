@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Story Quest Winter Edition</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a kid's own arcade game — bold, bouncy, never a worksheet.
+   IDEA: a retro game cartridge: level map, quests, XP, boss chapters.
+   PICTURE: the level map of 17 chapters across 4 worlds, snow falling.
+   COLOUR+TYPE: night-ice navy, ice cyan, mint, gold; Press Start 2P headings, Nunito body.
+   LAYOUT: one column, one question per screen, big tap targets. */
+:root{--bg:#0b1030;--bg2:#141a4a;--panel:#1b2260;--line:#3a46a8;--ice:#7fe3ff;--mint:#4dffb0;--gold:#ffd447;--pink:#ff5fa2;--red:#ff6b6b;--text:#f2f6ff;--dim:#b4bdec;--px:'Press Start 2P',monospace;--body:'Nunito',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:700 17px/1.5 var(--body);overflow-x:clip}
+body{background:radial-gradient(ellipse at top,#1d2a7a 0%,var(--bg) 65%) fixed}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0}
+.wrap{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:12px 14px 130px}
+button,a.btn{font-family:inherit;cursor:pointer;border:none;text-decoration:none}
+.px{font-family:var(--px);line-height:1.6}
+.box{background:var(--panel);border:4px solid var(--line);box-shadow:0 6px 0 #070a22,inset 0 0 0 3px #10164a;border-radius:4px;padding:16px;margin:14px 0}
+.btn{display:inline-block;font-family:var(--px);font-size:.7rem;padding:15px 16px;min-height:44px;background:var(--mint);color:#06203a;border-radius:4px;box-shadow:0 5px 0 #1a9c66}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #1a9c66}
+.btn.gold{background:var(--gold);box-shadow:0 5px 0 #b58f12}.btn.ice{background:var(--ice);box-shadow:0 5px 0 #2a9cc0}
+.btn.ghost{background:transparent;color:var(--dim);box-shadow:none;border:3px solid var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.top button,.top a{font-family:var(--px);font-size:.58rem;color:var(--dim);background:none;padding:10px 0;text-decoration:none}
+.xp{font-family:var(--px);font-size:.6rem;color:var(--gold)}
+.preview{background:var(--pink);color:#fff;font-family:var(--px);font-size:.5rem;text-align:center;padding:8px;border-radius:4px;line-height:1.7}
+.small{font-size:.88rem;color:var(--dim)}
+.hidden{display:none!important}
+.toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--gold);color:#3a2a00;font-weight:900;padding:12px 16px;border-radius:4px;z-index:30;box-shadow:0 5px 0 #b58f12;display:none;text-align:center;width:max-content;max-width:90vw}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="toast" id="toast"></div>
+
+<style>
+.title{text-align:center;padding:24px 6px 6px}
+.title h1{font-family:var(--px);font-size:clamp(1.4rem,7vw,2rem);margin:0;color:var(--ice);text-shadow:4px 4px 0 #2b3aa8,8px 8px 0 #070a22;line-height:1.3}
+.title .ed{font-family:var(--px);font-size:.6rem;color:var(--gold);margin-top:16px}
+.blink{animation:blink 1.1s steps(2) infinite}@keyframes blink{50%{opacity:0}}
+.guide{display:flex;gap:12px;align-items:flex-start}
+.orca{font-size:2.5rem;line-height:1;filter:drop-shadow(3px 3px 0 #070a22);animation:bob 2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px)}}
+.bubble{flex:1;background:#fff;color:#151a40;border-radius:4px;padding:12px 14px;font-weight:800;font-size:1.05rem;position:relative;box-shadow:0 4px 0 #070a22}
+.bubble:before{content:'';position:absolute;left:-10px;top:16px;border-style:solid;border-color:transparent #fff transparent transparent;border-width:6px 10px 6px 0}
+.speak{background:var(--ice);color:#06203a;border-radius:4px;padding:6px 10px;min-height:36px;font-size:1rem;box-shadow:0 3px 0 #2a9cc0;margin-left:4px;vertical-align:middle}
+.sec{font-family:var(--px);font-size:.62rem;color:var(--gold);margin:22px 0 10px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.node{background:var(--bg2);border:4px solid var(--line);border-radius:4px;padding:12px 8px;text-align:center;color:var(--text);box-shadow:0 5px 0 #070a22;position:relative;min-height:118px}
+.node .ic{font-size:1.8rem}.node .lv{font-family:var(--px);font-size:.5rem;color:var(--dim);margin-top:6px}.node .nm{font-weight:900;font-size:.95rem;margin-top:4px;line-height:1.25}
+.node.build{background:linear-gradient(160deg,#3b1260,#1b2260);border-color:#8a5cff}
+.node.done{border-color:var(--mint)}.node.done:after{content:'★';position:absolute;top:4px;right:8px;color:var(--gold)}
+.node.next{border-color:var(--gold);animation:glow 1.2s ease-in-out infinite}@keyframes glow{50%{box-shadow:0 5px 0 #070a22,0 0 16px var(--gold)}}
+.node.locked{opacity:.35;pointer-events:none}
+.world{margin:26px 0 10px;padding:12px 14px;border-left:6px solid var(--gold);background:rgba(255,212,71,.08)}
+.world .wl{font-family:var(--px);font-size:.5rem;color:var(--dim)}.world .wn{font-family:var(--px);font-size:.85rem;color:var(--gold);margin:8px 0}.world .wp{font-family:var(--px);font-size:.5rem;color:var(--ice)}
+.world.clear{border-color:var(--mint);background:rgba(77,255,176,.08)}.world.clear .wp{color:var(--mint)}
+.tag{display:inline-block;font-family:var(--px);font-size:.45rem;padding:4px 6px;border-radius:3px;background:#8a5cff;color:#fff;margin-top:6px}
+</style>
+
+<style>
+.prog{display:flex;gap:4px;margin:10px 0 4px}.prog i{flex:1;height:10px;background:#0d1240;border:2px solid var(--line)}.prog i.on{background:var(--mint);border-color:var(--mint)}.prog i.cur{background:var(--gold);border-color:var(--gold)}
+.qnum{font-family:var(--px);font-size:.55rem;color:var(--dim);margin-top:8px;line-height:1.7}
+.group{font-family:var(--px);font-size:.55rem;color:var(--ice);margin-top:14px}
+.qtext{font-size:1.35rem;font-weight:900;line-height:1.3;margin:10px 0 6px}
+.hint{font-size:.9rem;color:var(--dim);margin-bottom:8px}
+textarea{width:100%;min-height:110px;background:#0d1240;color:var(--text);border:3px solid var(--line);border-radius:4px;padding:12px;font:700 1.05rem/1.45 var(--body);resize:vertical}
+textarea:focus{outline:none;border-color:var(--ice)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.tool{font-weight:900;font-size:.92rem;padding:10px 12px;min-height:44px;border-radius:4px;background:#26307a;color:var(--text);box-shadow:0 3px 0 #070a22}
+.tool.on{background:var(--red)}
+.exs{display:grid;gap:8px;margin-top:10px}
+.ex{background:#0d1240;border:3px dashed var(--line);border-radius:4px;padding:10px 12px;font-size:.98rem}
+.ex b{color:var(--ice)}
+.choices{display:grid;gap:10px;margin-top:10px}
+.choice{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;color:#151a40;border-radius:4px;padding:12px;font-weight:800;font-size:1rem;min-height:52px;box-shadow:0 4px 0 #6b74c9}
+.choice .e{font-size:1.5rem}
+.loading{font-family:var(--px);font-size:.58rem;color:var(--ice);padding:12px 0}
+.tip{background:#3a2a00;border:3px solid var(--gold);color:#ffe79a;border-radius:4px;padding:10px 12px;font-weight:800;font-size:.92rem;margin-top:10px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{padding:10px 14px;min-height:44px;border-radius:4px;background:#26307a;color:var(--text);font-weight:800;font-size:.95rem;border:3px solid transparent}
+.chip.on{background:var(--ice);color:#06203a;border-color:#fff}
+.notes .note{display:flex;gap:8px;align-items:flex-start;background:var(--bg2);border:3px solid var(--line);border-radius:4px;padding:10px;margin:8px 0}
+.notes .note div{flex:1}.x{background:none;color:var(--red);font-weight:900;padding:6px;min-height:36px}
+.spark{background:#2a1a50;border:3px solid #8a5cff;border-radius:4px;padding:12px;margin-top:10px;font-weight:900}
+.photo{max-width:100%;border:4px solid var(--line);border-radius:4px;margin-top:10px;display:block}
+.file{display:inline-flex;align-items:center;gap:8px;position:relative}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,var(--bg) 35%);padding:26px 14px 16px}
+.bar .in{max-width:720px;margin:0 auto;display:flex;gap:10px;justify-content:space-between}
+.levelup{position:fixed;inset:0;background:rgba(5,8,30,.92);z-index:20;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:20px}
+.levelup .big{font-family:var(--px);color:var(--gold);font-size:1.3rem;text-shadow:4px 4px 0 #b02e68;animation:pop .4s ease-out;line-height:1.5}
+@keyframes pop{0%{transform:scale(.3)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+</style>
+
+<style>
+.recap{background:var(--bg2);border:3px solid var(--line);border-radius:4px;padding:12px;margin:10px 0}
+.recap div{margin:4px 0;font-size:.95rem}.recap span{color:var(--dim)}
+.methods{display:grid;gap:10px;margin-top:10px}
+.method{display:flex;gap:12px;align-items:center;text-align:left;background:var(--bg2);color:var(--text);border:4px solid var(--line);border-radius:4px;padding:12px;font-weight:800;min-height:60px}
+.method.on{border-color:var(--mint);background:#123a3a}.method .e{font-size:1.8rem}.method small{display:block;color:var(--dim);font-weight:700}
+.step{display:flex;gap:12px;align-items:flex-start;background:var(--bg2);border:3px solid var(--line);border-radius:4px;padding:12px;margin:8px 0}
+.step.ok{border-color:var(--mint)}.step.ok .tx{opacity:.6}
+.cb{flex:none;width:40px;height:40px;border:3px solid var(--ice);border-radius:4px;background:#0d1240;color:var(--mint);font-size:1.3rem;font-weight:900}
+.tx{flex:1;font-size:1rem;line-height:1.45}.tx b{color:var(--gold)}.tx i{color:var(--ice);font-style:normal}
+.blocks{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:8px}
+.blk{display:inline-block;padding:6px 10px;border-radius:6px;font-weight:800;font-size:.88rem;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18)}
+.blk.ind{margin-left:20px}
+.events{background:#FFBF00;color:#3a2a00}.looks{background:#9966FF}.motion{background:#4C97FF}.sound{background:#CF63CF}.control{background:#FFAB19;color:#3a2200}.sensing{background:#5CB1D6}.operators{background:#59C059}
+.skill{background:#3b1260;border:3px solid #8a5cff;border-radius:4px;padding:10px 12px;margin:14px 0 6px;font-family:var(--px);font-size:.55rem;color:#e6d8ff;line-height:1.7}
+.pv h3{font-family:var(--px);font-size:.6rem;color:var(--gold);margin:0 0 8px;line-height:1.7}
+.pv .qa{margin:8px 0;padding-bottom:8px;border-bottom:2px solid #232b6e}.pv .qa div:first-child{color:var(--dim);font-size:.88rem}.pv .qa div:last-child{white-space:pre-wrap}
+.pv .empty{color:#6c76b8;font-style:italic}
+</style>
+
+<div class="levelup" id="levelup"><div class="big" id="luText">CHAPTER<br>COMPLETE!</div><div class="px" id="luXp" style="color:var(--mint);font-size:.7rem;margin-top:18px">+100 XP</div><div class="small" id="luNote" style="margin-top:16px"></div><button class="btn gold" style="margin-top:26px" id="luBtn">CONTINUE ▶</button></div>
+<div class="wrap" id="app"><div class="title"><h1>STORY<br>QUEST</h1><div class="ed blink">LOADING…</div></div></div>
+<div class="bar hidden" id="bar"><div class="in" id="barIn"></div></div>
+
+<script>
+{
+// ═══════════ CONFIG ═══════════
+// Runs two ways: inside Nathan's Ocean HQ (Firebase save, Anthropic key from Parent Mode),
+// or as a Claude preview (no Firebase; all chapters unlocked; AI through Claude).
+const PREVIEW = /[?&]preview/.test(location.search) || (!/github\.io$|^localhost$/.test(location.hostname) && location.protocol !== 'file:');
+const FB_CONFIG={apiKey:"AIzaSyCFPPvFNiTF-Tc9e53Tp52oPw99cEGUYoA",authDomain:"nathans-ocean-hq.firebaseapp.com",projectId:"nathans-ocean-hq",storageBucket:"nathans-ocean-hq.firebasestorage.app",messagingSenderId:"25258496859",appId:"1:25258496859:web:2928e69ab8f73d559bc07e"};
+const MODELS=['claude-haiku-5-5','claude-haiku-4-5-20251001'];
+const PARENT=/[?&]parent/.test(location.search)&&!PREVIEW;
+const UNLOCK='2026-12-21';
+const TODAY=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
+const LOCKED=!PREVIEW&&!PARENT&&TODAY<UNLOCK;
+const LS_KEY=PREVIEW?'storyQuestPreview':'storyQuestV2';
+let fb=null,db=null,API_KEY='',ES={},SAMPLE=null,DICT=null;
+let ST={a:{},done:{},checks:{},method:{},xp:0};
+let V={screen:'title',ch:null,q:0};
+
+// ═══════════ CONTENT ═══════════
+// Two example heroes used across every question: Kai Storm and Bolt.
+const SPARK={
+ hero:["What's in your hero's pocket right now?","What's your hero's favorite food?","What does your hero's bedroom look like?","What song would your hero dance to?","What does your hero do when they can't sleep?","What's your hero's worst habit?","What would your hero buy with $100?","What's a nickname only their best friend uses?","What's the bravest thing they've done that no one saw?","What would they say to their younger self?"],
+ villain:["What does the villain eat for breakfast?","Where does the villain live?","What was the villain like as a kid?","What would make the villain smile?","Does the villain have a pet?","What does the villain's evil laugh sound like?","What would happen if the villain won?","Who does the villain secretly look up to?"],
+ world:["What's the best snack in your world?","What do kids do for fun there?","What's a holiday they celebrate?","What animal or creature is everywhere?","What's the oldest place in the world?","What's a legend people tell about your world?","What does money look like there?","What sound do you hear at night?"]
+};
+const WORDS=['brave','funny','sneaky','grumpy','kind','reckless','smart','shy','loud','loyal','stubborn','curious','clumsy','cool','nervous','honest','wild','calm','proud','goofy'];
+const Q=(id,q,kai,bolt,more)=>Object.assign({id,q,ex:[kai,bolt]},more||{});
+
+function sceneQs(n,ex){return [
+ Q(`s${n}_where`,`Where does Scene ${n} happen?`,ex[0][0],ex[0][1],{type:'place',group:`SCENE ${n}`}),
+ Q(`s${n}_who`,`Who is in Scene ${n}?`,ex[1][0],ex[1][1],{type:'who',group:`SCENE ${n}`}),
+ Q(`s${n}_what`,`What happens in Scene ${n}?`,ex[2][0],ex[2][1],{group:`SCENE ${n}`}),
+ Q(`s${n}_say`,`What do the characters SAY in Scene ${n}?`,ex[3][0],ex[3][1],{group:`SCENE ${n}`,hint:'Write 2–3 lines. These become speech bubbles!'}),
+ Q(`s${n}_end`,`How does Scene ${n} end so the player wants to keep going?`,ex[4][0],ex[4][1],{group:`SCENE ${n}`})
+];}
+function placeQs(n,opt){const g=`PLACE ${n}`+(opt?' (BONUS)':'');return [
+ Q(`p${n}_name`,`What is Place ${n} called?`,['Grandma\'s Workshop','The Thunder Bridge','Gloom\'s Castle'][n-1],['Tire Mountain','The Pipe Tunnels','The Magnet Tower'][n-1],{group:g,opt}),
+ Q(`p${n}_sense`,`What does Place ${n} look, sound, and smell like?`,['Wind chimes everywhere, smells like engine oil','A long rope bridge, thunder booming, smells like rain','Black clouds, cold drips, smells like burnt toast'][n-1],['Huge tire piles, squeaky, smells like rubber','Dark and echoey, drip-drip sounds, smells like old pennies','A tall metal tower that hums, smells like batteries'][n-1],{group:g,opt}),
+ Q(`p${n}_hidden`,`What is hidden in Place ${n}?`,['A secret map under the floor','A missing board — and a long fall','Grandma\'s ship in a cage'][n-1],['A door to a tunnel','A sleeping robot dog','The owner\'s old toolbox'][n-1],{group:g,opt}),
+ Q(`p${n}_why`,`Why does the hero go to Place ${n}?`,['To find clues about Grandma','It\'s the only way to the castle','To rescue Grandma'][n-1],['To hide from the Magnet Queen','To sneak under the Crusher','To face the Magnet Queen'][n-1],{group:g,opt})
+];}
+
+const CH=[
+ // ───── THE HERO
+ {n:1,sec:'THE HERO',ic:'🦸',title:'Meet Your Hero',type:'plan',
+  say:"Every great game starts with a hero. Let's meet yours! Stuck? Tap 'Show me an example' to see two example heroes: Kai Storm and Bolt the robot.",
+  qs:[Q('name',"What is your hero's name? Does it mean something?","Kai Storm — 'Storm' because wind follows him everywhere","Bolt — named after the one bolt holding his head on"),
+      Q('kind','What kind of person or creature is your hero?',"A 12-year-old kid","A small robot made from junk",{hint:'A kid? An animal? A robot? An alien? Something brand new?'}),
+      Q('age','How old is your hero?',"12","Built 3 years ago, but acts like he's 100"),
+      Q('look','What does your hero look like? What do people notice first?',"Messy hair that's always blowing, even indoors","One big glowing eye and a dented, rusty body"),
+      Q('wear','What does your hero wear or always carry?',"A beat-up skateboard with wings painted on it","A tiny toolbox strapped to his back")]},
+ {n:2,sec:'THE HERO',ic:'🔨',title:'Make Your Hero in Scratch',type:'build',
+  say:"Time to bring your hero to life in Scratch! First pick HOW you'll make them. Then do every step and check the box.",
+  recap:['name','kind','look','wear']},
+ {n:3,sec:'THE HERO',ic:'🏠',title:'Where They Come From',type:'plan',
+  say:"Every hero has a past. Where did yours come from?",
+  qs:[Q('home','Where did your hero grow up? What was it like?',"Sky Harbor, a city floating on clouds. Windy and loud.","A giant junkyard where broken machines get tossed"),
+      Q('family',"Who is your hero's family?","His grandma, who fixes airships","No family — just the old junkyard owner who built him"),
+      Q('changed','What happened before the story that changed everything?',"A storm knocked Grandma's ship out of the sky","The junkyard owner disappeared one night"),
+      Q('proud','What is a moment your hero is really proud of?',"Winning the Sky Race when nobody thought he could","Fixing a broken robot dog all by himself"),
+      Q('mistake','What is a mistake your hero still thinks about?',"Showing off and crashing Grandma's ship","Running away when another robot needed help")]},
+ {n:4,sec:'THE HERO',ic:'🧠',title:'Inside Their Head',type:'plan',
+  say:"Now let's go inside your hero's head. What do they want, fear, and hide?",
+  qs:[Q('why','Why does your hero want to be a hero? Or do they NOT want to, at first?',"He doesn't want to be — he just wants Grandma back","He wants to prove junk robots matter too"),
+      Q('good','What is your hero really good at? (A power or a skill)',"Controlling the wind","Building anything out of trash"),
+      Q('bad','What is your hero bad at?',"Being patient. He rushes into everything.","Talking to new people. He beeps when he's nervous."),
+      Q('fear','What is your hero scared of?',"Falling","Being thrown away again"),
+      Q('secret','What is a secret nobody knows about your hero?',"His wind power gets weaker when he's angry","He kept a piece of the owner's old hat"),
+      Q('never','What would your hero NEVER do, even to win?',"Leave a friend behind","Steal parts from another robot")]},
+ {n:5,sec:'THE HERO',ic:'📓',title:'Personality + Hero Notebook',type:'plan',
+  say:"Last hero chapter! Let's find your hero's personality. Then you get a notebook for anything else you know about them.",
+  qs:[Q('words','Pick 3 words that describe your hero.',"reckless, loyal, funny","shy, smart, kind",{type:'chips'}),
+      Q('laughmad','What makes your hero laugh? What makes them mad?',"Laughs at bad jokes. Mad when people call him 'just a kid.'","Laughs when his eye flickers. Mad when people litter."),
+      Q('fun','What does your hero do for fun on a normal day?',"Skateboarding off rooftops","Collecting shiny bottle caps"),
+      Q('matters','Who matters most to your hero?',"Grandma","His robot dog, Gizmo"),
+      Q('catch',"What is your hero's catchphrase when things go wrong?","Let's ride the wind!","Beep… I mean, let's do this!"),
+      Q('change','How will your hero be DIFFERENT at the end of the story?',"He learns to slow down and make a plan","He stops hiding and believes in himself"),
+      Q('heroNotes','Hero Notebook: What else do you know about your hero?',"Kai hates socks. He has a scar from his first skateboard crash.","Bolt hums when he's happy. He's afraid of magnets.",{type:'notebook',spark:'hero',hint:'Add as many notes as you want. Tap ✨ Spark for a question to get you thinking.'})]},
+ // ───── MISSION + VILLAIN
+ {n:6,sec:'THE MISSION + THE VILLAIN',ic:'🎯',title:'The Mission + Sidekick',type:'plan',
+  say:"What is your hero's big mission? And who comes along to help?",
+  qs:[Q('want','What does your hero want more than anything?',"To find Grandma, who's lost in the storm clouds","To find the junkyard owner who built him",{group:'THE MISSION'}),
+      Q('start','What moment starts the adventure? What goes wrong?',"A message in a bottle falls from the sky — it's from Grandma!","He finds the owner's hat with a strange map inside",{group:'THE MISSION'}),
+      Q('forced','Does your hero WANT to go, or are they forced to?',"He wants to go right away. Way too fast!","He's forced — the junkyard is getting crushed",{group:'THE MISSION'}),
+      Q('thisHero','Why does it have to be THIS hero?',"Only wind power can get through the storm","Only a small robot can fit through the pipes",{group:'THE MISSION'}),
+      Q('fail','What happens if your hero fails?',"Grandma is lost forever","Every robot in the junkyard gets crushed",{group:'THE MISSION'}),
+      Q('win','What will the world be like if your hero wins?',"Sky Harbor gets its sunlight back","The junkyard becomes a home for robots",{group:'THE MISSION'}),
+      Q('sk','Who is the sidekick? Name, and what kind of creature or person?',"Mo, a grumpy flying cat","Sprocket, a nervous little drone",{group:'THE SIDEKICK'}),
+      Q('skMet','How did the hero and sidekick meet?',"Mo crashed into Kai's skateboard","Bolt fixed Sprocket's broken propeller",{group:'THE SIDEKICK'}),
+      Q('skGood',"What is the sidekick good at that the hero isn't?","Mo is patient and can see really far","Sprocket can fly and scout ahead",{group:'THE SIDEKICK'}),
+      Q('skArgue','Do they ever argue? About what?',"Mo thinks Kai is way too reckless","They argue about who's more scared",{group:'THE SIDEKICK'})]},
+ {n:7,sec:'THE MISSION + THE VILLAIN',ic:'👾',title:'The Villain',type:'plan',
+  say:"Every hero needs a villain. Let's make yours unforgettable!",
+  qs:[Q('vname',"What is the villain's name? What kind of creature or person?","Captain Gloom, a storm pirate","The Magnet Queen, a giant robot"),
+      Q('vlook','What does the villain look like?',"A storm cloud for a cape and lightning eyes","Huge magnet hands and a crown made of scrap"),
+      Q('vwant','What does the villain WANT? (Villains want things too!)',"To keep all the sunlight for himself","To pull every robot into her army"),
+      Q('vpast','What happened to make the villain this way?',"His city was always cold and dark, so he got jealous","She was thrown away too, and it made her angry"),
+      Q('vpower',"What is the villain's power or trick?","He makes thunderstorms","Her magnets pull metal toward her"),
+      Q('vweak',"What is the villain's weakness?","Bright light makes him weak","Plastic and wood — her magnets don't work on them"),
+      Q('vmet','Have the hero and villain met before?',"Yes! Captain Gloom took Grandma's ship","No — but she already knows who Bolt is"),
+      Q('vhelp','Does the villain have helpers or minions?',"Thunder bats","Mini magnet bots"),
+      Q('vfun','What is one thing that makes the villain funny or a little likable?',"He's secretly afraid of the dark","She hums songs when she thinks nobody's listening"),
+      Q('vcatch',"What is the villain's catchphrase?","Rain on your parade!","Come to me, little metal!"),
+      Q('villainNotes','Villain Notebook: What else do you know about your villain?',"Captain Gloom has a pet raincloud named Drizzle.","The Magnet Queen collects spoons.",{type:'notebook',spark:'villain'})]},
+ {n:8,sec:'THE MISSION + THE VILLAIN',ic:'🔨',title:'Make Your Villain + Sidekick',type:'build',
+  say:"Bring your villain and sidekick into Scratch! Then make your hero and villain TALK to each other.",
+  recap:['vname','vlook','vcatch','sk','catch']},
+ // ───── THE WORLD
+ {n:9,sec:'THE WORLD',ic:'🗺️',title:'Your World',type:'plan',
+  say:"Where does your story happen? Let's build your world. Then you'll draw a map of it!",
+  qs:[Q('wname','What is the name of your world or land?',"The Cloud Kingdoms","Scrap City",{group:'THE WHOLE WORLD'}),
+      Q('wtime','Is it the past, the future, or now? Real or made-up?',"Made-up, kind of like the future","The future, after people left their robots behind",{group:'THE WHOLE WORLD'}),
+      Q('wweather','What is the weather like there?',"Super windy, with surprise thunderstorms","Foggy and rainy. Rust everywhere.",{group:'THE WHOLE WORLD'}),
+      Q('wwho','Who lives there besides your characters?',"Sky sailors and giant cloud whales","Robots, rats, and a few lost humans",{group:'THE WHOLE WORLD'}),
+      Q('wrule','What is one rule that is DIFFERENT from our world?',"If you fall off a cloud, you bounce","Robots can sleep and dream",{group:'THE WHOLE WORLD',hint:'Like: gravity goes sideways, or animals can talk.'}),
+      Q('wdanger','What is the most dangerous thing in your world?',"Lightning storms","The Crusher machine",{group:'THE WHOLE WORLD'}),
+      ...placeQs(1),...placeQs(2),...placeQs(3,true),
+      Q('worldNotes','World Notebook: What else do you know about your world?',"Cloud whales sing at sunset.","Batteries are used as money.",{type:'notebook',spark:'world'}),
+      Q('map','Draw a MAP of your world on paper. Show where each place is. Then add a photo of it!',"Kai's map: 3 clouds connected by bridges","Bolt's map: a junkyard with tunnels underneath",{type:'photo'})]},
+ {n:10,sec:'THE WORLD',ic:'🔨',title:'Build Your World',type:'build',
+  say:"Build your places as backdrops, make a title screen, and make your hero WALK. This is when it starts to feel like a real game!",
+  recap:['wname','p1_name','p2_name','p3_name'],
+  ask:Q('title','What is your game called?',"Storm Chaser","Junk Hero")},
+ // ───── THE STORY
+ {n:11,sec:'THE STORY',ic:'🎬',title:'The Beginning',type:'plan',
+  say:"Now we plan the actual story, like comic panels. This chapter is the beginning: Scenes 1 and 2.",
+  qs:[Q('first','What is the very FIRST thing the player sees?',"Kai skating across a cloud, wind blowing","Bolt waking up in a pile of junk",{group:'BIG PICTURE'}),
+      Q('learn','How does the player find out what the mission is?',"Grandma's bottle message falls and Kai reads it","Sprocket flies in yelling 'The Crusher is coming!'",{group:'BIG PICTURE'}),
+      ...sceneQs(1,[["Grandma's Workshop","Tire Mountain"],["Kai and Mo","Bolt and Sprocket"],["Kai finds Grandma's message","Bolt finds the hat with a map"],["Kai: 'Grandma?!' Mo: 'This is a bad idea.'","Bolt: 'Beep! A map!' Sprocket: 'Uh oh.'"],["Thunder booms. Someone is watching…","The ground shakes. Something BIG is coming."]]),
+      ...sceneQs(2,[["The Thunder Bridge","The Pipe Tunnels"],["Kai, Mo, and Captain Gloom","Bolt, Sprocket, and the Magnet Queen"],["Captain Gloom blocks the bridge","The Magnet Queen pulls Bolt toward her"],["Gloom: 'Rain on your parade!' Kai: 'Let's ride the wind!'","Queen: 'Come to me, little metal!' Bolt: 'Nope!'"],["Kai jumps… and the scene goes dark","Bolt slips into a pipe and falls down, down, down"]])]},
+ {n:12,sec:'THE STORY',ic:'🔨',title:'Build Scenes 1–2',type:'build',
+  say:"Build your first two scenes. The backdrop switches, characters appear and talk, and the player presses SPACE to keep going.",
+  recap:['s1_what','s2_what']},
+ {n:13,sec:'THE STORY',ic:'⚡',title:'The Middle',type:'plan',
+  say:"The middle is where things get HARD for your hero. Scenes 3 and 4!",
+  qs:[Q('giveup','When does your hero almost give up?',"When Mo gets hurt in the storm","When the Magnet Queen catches Sprocket",{group:'BIG PICTURE'}),
+      Q('fearShows',"How does your hero's fear show up here?","He has to jump a huge gap — and he's scared of falling","He gets stuck in a trash can, like being thrown away",{group:'BIG PICTURE',hint:'Look back at what your hero is scared of (Chapter 4).'}),
+      Q('skHelp','Does the sidekick help, or mess things up?',"Mo spots a path Kai missed","Sprocket panics and sets off an alarm",{group:'BIG PICTURE'}),
+      ...sceneQs(3,[["The Thunder Bridge","The Pipe Tunnels"],["Kai and Mo","Bolt alone"],["Mo gets hit by lightning and Kai has to carry him","Bolt is lost in the dark and wants to quit"],["Kai: 'I can't do this.' Mo: 'Slow down. Think.'","Bolt: 'Beep… nobody needs a junk robot.'"],["Kai sees Grandma's ship far away!","A tiny light blinks. It's Sprocket!"]]),
+      ...sceneQs(4,[["Gloom's Castle","The Magnet Tower"],["Kai, Mo, and Captain Gloom","Bolt, Sprocket, and the Magnet Queen"],["Kai finds Grandma locked in a cage","Bolt sees the Queen is about to switch on the Crusher"],["Gloom: 'You're too late!' Kai: 'Not today!'","Queen: 'Join me, or be crushed!' Bolt: 'Neither!'"],["Kai has to make a choice…","Bolt has to make a choice…"]])]},
+ {n:14,sec:'THE STORY',ic:'🔨',title:'Build Scenes 3–4',type:'build',
+  say:"Build Scenes 3 and 4, and add sound effects to make them exciting!",
+  recap:['s3_what','s4_what']},
+ {n:15,sec:'THE STORY',ic:'🔀',title:'The Big Choice + Endings',type:'plan',
+  say:"The coolest part: the PLAYER chooses what happens! Your game gets two different endings.",
+  qs:[Q('opt1','What is CHOICE 1 the player can pick?',"Chase Captain Gloom","Fight the Magnet Queen",{group:'THE BIG CHOICE'}),
+      Q('opt2','What is CHOICE 2 the player can pick?',"Save Grandma's falling ship","Help the Queen become good",{group:'THE BIG CHOICE'}),
+      Q('hard','Why is it a HARD choice?',"If he saves the ship, Gloom gets away","She's mean, but she's lonely too",{group:'THE BIG CHOICE'}),
+      Q('e1_where','Where does ENDING 1 happen?',"Gloom's Castle","The Magnet Tower",{type:'place',group:'ENDING 1'}),
+      Q('e1_what','What happens in ENDING 1?',"Kai blows Gloom's storm away. The sun comes back!","Bolt builds a plastic shield and her magnets stop working",{group:'ENDING 1'}),
+      Q('e1_say','What does your hero say at the end of ENDING 1?',"'Let's ride the wind… home!'","'Junk robots matter!'",{group:'ENDING 1'}),
+      Q('e2_where','Where does ENDING 2 happen?',"Grandma's Workshop","Tire Mountain",{type:'place',group:'ENDING 2'}),
+      Q('e2_what','What happens in ENDING 2?',"Kai catches the ship. Grandma's safe, but Gloom escapes…","The Queen cries and turns off the Crusher. She joins the robots.",{group:'ENDING 2'}),
+      Q('e2_say','What does your hero say at the end of ENDING 2?',"'Grandma first. Always.'","'Everyone deserves a home.'",{group:'ENDING 2'}),
+      Q('howChanged','How is your hero different now than at the start?',"He stops rushing and makes a plan","He stands up instead of hiding",{group:'THE LAST WORD',hint:'Look back at Chapter 5. Did your hero change the way you planned?'}),
+      Q('lastLine','What is the very LAST line of the game?',"'The sky is clear… for now.'","'Welcome home, everyone.'",{group:'THE LAST WORD'})]},
+ {n:16,sec:'THE STORY',ic:'🔨',title:'Build the Choice + Endings',type:'build',
+  say:"Make Scratch ASK the player to choose, then send them to Ending 1 or Ending 2!",
+  recap:['opt1','opt2','e1_what','e2_what']},
+ {n:17,sec:'THE STORY',ic:'🏆',title:'Music, Test + Premiere',type:'build',final:true,
+  say:"FINAL CHAPTER! Add music, have someone test your game, then get ready for your family premiere!",
+  recap:['title']}
+];
+const WORLDS=[{k:'THE HERO',n:1,ic:'🦸',nm:'Hero HQ'},{k:'THE MISSION + THE VILLAIN',n:2,ic:'👾',nm:"Villain's Lair"},{k:'THE WORLD',n:3,ic:'🗺️',nm:'Map Maker'},{k:'THE STORY',n:4,ic:'🎬',nm:'Story Studio'}];
+const worldOf=c=>WORLDS.find(w=>w.k===c.sec);
+const METHODS=[
+ {k:'paper',e:'✏️',t:'Draw on paper',s:'Draw it, take a photo, upload it'},
+ {k:'paint',e:'🖌️',t:'Draw in Scratch',s:"Use Scratch's paint tools"},
+ {k:'library',e:'🔍',t:"Pick from Scratch's library",s:'Then change colors and add details'}
+];
+
+// ═══════════ HELPERS ═══════════
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A=id=>{const v=ST.a[id];return Array.isArray(v)?v.join(', '):(v||'');};
+const name=()=>A('name')||'your hero';
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',2800);}
+function say(t){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(t).replace(/[^\w\s.,!?'’:—-]/g,' '));u.rate=.95;speechSynthesis.speak(u);}catch(e){}}
+const B=(cat,l,ind)=>({cat,l,ind:!!ind});
+const chOf=n=>CH[n-1];
+const isDone=n=>!!ST.done[n];
+const unlocked=n=>PREVIEW||n===1||isDone(n-1);
+
+// ═══════════ SAVE ═══════════
+let saveT=null;
+function save(){
+  try{localStorage.setItem(LS_KEY,JSON.stringify(ST));}catch(e){}
+  if(!db)return;
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>fb.setDoc(fb.doc(db,'nathanhq','storyQuest'),{json:JSON.stringify(ST),updated:Date.now()}).catch(e=>console.warn(e)),800);
+}
+async function init(){
+  try{const s=localStorage.getItem(LS_KEY);if(s)ST=Object.assign(ST,JSON.parse(s));}catch(e){}
+  if(!PREVIEW){
+    try{
+      const appMod=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js");
+      fb=await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      db=fb.getFirestore(appMod.initializeApp(FB_CONFIG));
+      const snap=await fb.getDoc(fb.doc(db,'nathanhq','storyQuest'));
+      if(snap.exists()&&snap.data().json)ST=Object.assign(ST,JSON.parse(snap.data().json));
+      const p=await fb.getDoc(fb.doc(db,'nathanhq','progress'));
+      if(p.exists()){const d=p.data();ES=d.emailSettings||{};API_KEY=ES.anthropicKey||'';}
+    }catch(e){console.warn('Offline: saving on this device only',e);}
+  }
+  if(window.claude&&window.claude.use){
+    window.claude.use('sample').then(s=>{SAMPLE=s;}).catch(()=>{});
+    window.claude.use('dictation').then(d=>{DICT=d;}).catch(()=>{});
+  }
+  if(PARENT)V.screen='parent';
+  render();
+}
+
+// ═══════════ SCREENS ═══════════
+function render(){
+  $('bar').classList.add('hidden');
+  const s=V.screen;
+  if(LOCKED){const days=Math.round((new Date(UNLOCK+'T00:00:00')-new Date(TODAY+'T00:00:00'))/864e5);
+    $('app').innerHTML=`<div class="top"><a href="index.html">◀ OCEAN HQ</a><span></span></div><div class="title"><div style="font-size:3rem">🔒❄️</div><h1>TOP<br>SECRET</h1><div class="ed">UNLOCKS IN ${days} DAY${days===1?'':'S'}</div></div><div class="box">${guide("Shhh! A big winter break mission is coming. Start thinking: if you could make your OWN video game, who would the hero be?")}</div>`;return;}
+  if(s==='title')$('app').innerHTML=titleHTML();
+  else if(s==='map')$('app').innerHTML=mapHTML();
+  else if(s==='intro')$('app').innerHTML=introHTML();
+  else if(s==='q')renderQ();
+  else if(s==='build')renderBuild();
+  else if(s==='parent')$('app').innerHTML=parentHTML();
+  window.scrollTo(0,0);
+}
+const top=(back,label)=>`<div class="top"><button data-go="${back}">◀ ${label}</button><div class="xp">⭐ ${ST.xp||0} XP</div></div>`;
+const guide=t=>`<div class="guide"><div class="orca">🐋</div><div class="bubble">${esc(t)} <button class="speak" data-say="${esc(t)}" aria-label="Read out loud">🔊</button></div></div>`;
+const previewBar=()=>PREVIEW?`<div class="preview">PREVIEW FOR MOM · ALL CHAPTERS UNLOCKED · ANSWERS SAVE ON THIS DEVICE ONLY</div>`:'';
+
+function titleHTML(){
+  return previewBar()+`<div class="top"><a href="index.html">◀ OCEAN HQ</a><span></span></div>
+  <div class="title"><div style="font-size:3rem">🐋❄️🎮</div><h1>STORY<br>QUEST</h1><div class="ed">WINTER BREAK EDITION</div></div>
+  <div class="box">${guide("Hi Nathan! It's Orcalus. You're going to make your OWN video game this winter break. First you plan a chapter, then you build it in Scratch. One chapter at a time!")}</div>
+  <div style="text-align:center;margin-top:22px"><button class="btn gold" data-go="map"><span class="blink">▶</span> PRESS START</button></div>
+  <p class="small" style="text-align:center;margin-top:22px">🔊 = hear it out loud &nbsp;·&nbsp; 🎤 = talk instead of type</p>
+  ${PREVIEW?'<div style="text-align:center;margin-top:28px"><button class="btn ghost" data-go="parent">👀 PARENT VIEW</button></div>':''}`;
+}
+function mapHTML(){
+  let next=0;for(const c of CH){if(!isDone(c.n)){next=c.n;break;}}
+  let h=previewBar()+top('title','TITLE')+`<div class="box">${guide(next===0?"You finished all 17 chapters! You're a real game designer now.":next===1?"This is your quest map: 4 worlds to clear! Purple chapters are BUILD chapters, where you make it in Scratch. Start with Chapter 1!":`Your next chapter is glowing: Chapter ${next}. Let's go!`)}</div>`;
+  for(const w of WORLDS){
+    const cs=CH.filter(c=>c.sec===w.k),dn=cs.filter(c=>isDone(c.n)).length,clear=dn===cs.length;
+    h+=`<div class="world${clear?' clear':''}"><div class="wl">WORLD ${w.n}</div><div class="wn">${w.ic} ${esc(w.nm)}</div><div class="wp">${clear?'🏅 CLEARED!':`${dn} OF ${cs.length} CHAPTERS`}</div></div><div class="map">`;
+    for(const c of cs){
+      const cls='node'+(c.type==='build'?' build':'')+(isDone(c.n)?' done':'')+(c.n===next?' next':'')+(!unlocked(c.n)?' locked':'');
+      h+=`<button class="${cls}" data-open="${c.n}"><div class="ic">${unlocked(c.n)?c.ic:'🔒'}</div><div class="lv">CHAPTER ${c.n}</div><div class="nm">${esc(c.title)}</div>${c.type==='build'?'<span class="tag">BUILD</span>':''}</button>`;
+    }
+    h+='</div>';
+  }
+  return h+(PREVIEW?`<div style="text-align:center;margin-top:28px"><button class="btn ghost" data-go="parent">👀 PARENT VIEW</button></div>`:'');
+}
+function introHTML(){
+  const c=chOf(V.ch);
+  return top('map','MAP')+`<div class="px" style="font-size:.58rem;color:var(--gold);margin-top:10px;line-height:1.7">WORLD ${worldOf(c).n}: ${esc(worldOf(c).nm.toUpperCase())} · CHAPTER ${c.n}</div>
+  <div class="px" style="font-size:1rem;margin:10px 0">${c.ic} ${esc(c.title.toUpperCase())}</div>
+  <div class="box">${guide(c.say)}<div class="small" style="margin-top:12px">${c.qs.length} questions, one at a time. You can stop anytime. Your answers save.</div></div>
+  <div style="text-align:center;margin-top:20px"><button class="btn gold" data-startq="1">START ▶</button></div>`;
+}
+
+// ═══════════ QUESTION SCREEN ═══════════
+function renderQ(){
+  const c=chOf(V.ch),q=c.qs[V.q],tot=c.qs.length,t=q.type||'text';
+  let h=top('map','MAP')+`<div class="prog">${c.qs.map((_,i)=>`<i class="${i<V.q?'on':i===V.q?'cur':''}"></i>`).join('')}</div>
+   <div class="qnum">CHAPTER ${c.n} · QUESTION ${V.q+1} OF ${tot}${q.opt?' · BONUS: SKIP IF YOU WANT':''}</div>
+   ${q.group?`<div class="group">${esc(q.group)}</div>`:''}
+   <div class="qtext">${esc(q.q)} <button class="speak" data-say="${esc(q.q+(q.hint?' '+q.hint:''))}" aria-label="Read out loud">🔊</button></div>
+   ${q.hint?`<div class="hint">${esc(q.hint)}</div>`:''}`;
+  let typed=false;
+  if(t==='text'){typed=true;h+=`<textarea id="ans" placeholder="Type or tap 🎤 to talk…">${esc(ST.a[q.id]||'')}</textarea>`;}
+  else if(t==='chips')h+=`<div class="chips">${WORDS.map(w=>`<button class="chip${(ST.a[q.id]||[]).includes(w)?' on':''}" data-word="${w}">${w}</button>`).join('')}</div><div class="small" style="margin-top:10px">Pick 3. Want your own words? Type them here:</div><textarea id="ans2" style="min-height:60px" placeholder="Other words…">${esc(ST.a[q.id+'_own']||'')}</textarea>`;
+  else if(t==='place'){const ps=['p1_name','p2_name','p3_name'].map(A).filter(Boolean);
+    if(ps.length)h+=`<div class="chips">${ps.map(p=>`<button class="chip${ST.a[q.id]===p?' on':''}" data-pick="${esc(p)}">${esc(p)}</button>`).join('')}</div>`;
+    else{typed=true;h+=`<div class="small">Your places from Chapter 9 show up here as buttons. For now, type it:</div><textarea id="ans">${esc(ST.a[q.id]||'')}</textarea>`;}}
+  else if(t==='who'){const cs=[A('name'),A('sk'),A('vname')].filter(Boolean).map(s=>s.split(/[,—]/)[0].trim());
+    if(cs.length)h+=`<div class="chips">${cs.map(p=>`<button class="chip${(ST.a[q.id]||[]).includes(p)?' on':''}" data-who="${esc(p)}">${esc(p)}</button>`).join('')}</div><div class="small" style="margin-top:8px">Tap everyone who is there.</div>`;
+    else{typed=true;h+=`<div class="small">Your characters show up here as buttons. For now, type them:</div><textarea id="ans">${esc(ST.a[q.id]||'')}</textarea>`;}}
+  else if(t==='notebook'){const notes=ST.a[q.id]||[];
+    h+=`<div class="notes">${notes.map((n,i)=>`<div class="note"><div>${esc(n)}</div><button class="x" data-delnote="${i}" aria-label="Delete">✖</button></div>`).join('')||'<div class="small">No notes yet.</div>'}</div>
+     <textarea id="ans" style="min-height:70px" placeholder="Add a note…"></textarea>
+     <div class="tools"><button class="tool" data-addnote="1">➕ Add note</button><button class="tool" id="micBtn">🎤 Talk</button><button class="tool" data-spark="${q.spark}">✨ Spark</button></div><div id="sparkBox"></div>`;}
+  else if(t==='photo'){h+=`<label class="tool file">📷 Add photo of my map<input type="file" accept="image/*" id="photoIn"></label>${ST.a[q.id]?`<img class="photo" src="${ST.a[q.id]}" alt="Nathan's map">`:''}`;}
+  if(typed&&t!=='notebook')h+=`<div class="tools"><button class="tool" id="micBtn">🎤 Talk</button><button class="tool" data-help="choose">💡 Help me choose</button><button class="tool" data-help="dump">🤯 Too many ideas</button></div>`;
+  h+=`<div class="tools"><button class="tool" data-showex="1">👀 Show me an example</button></div><div id="exBox"></div><div id="helpBox"></div>`;
+  $('app').innerHTML=h;
+  $('bar').classList.remove('hidden');
+  $('barIn').innerHTML=`<button class="btn ghost" data-qnav="-1">◀ BACK</button><button class="btn gold" data-qnav="1">${V.q===tot-1?'FINISH ★':'NEXT ▶'}</button>`;
+  const ta=$('ans');if(ta&&t!=='notebook')ta.oninput=()=>{ST.a[q.id]=ta.value;save();};
+  const ta2=$('ans2');if(ta2)ta2.oninput=()=>{ST.a[q.id+'_own']=ta2.value;save();};
+  const pi=$('photoIn');if(pi)pi.onchange=()=>addPhoto(pi.files[0],q.id);
+  const mb=$('micBtn');if(mb)mb.onclick=()=>mic(mb);
+  window.scrollTo(0,0);
+}
+function answered(q){const v=ST.a[q.id],t=q.type||'text';
+  if(t==='chips')return (v||[]).length===3||!!(ST.a[q.id+'_own']||'').trim();
+  if(Array.isArray(v))return v.length>0;
+  return !!String(v||'').trim();}
+function qnav(d){
+  const c=chOf(V.ch),q=c.qs[V.q];
+  if(d<0){if(V.q===0)V.screen='intro';else V.q--;render();return;}
+  if(!q.opt&&!answered(q)){const m=q.type==='notebook'?'Add at least one note first!':q.type==='chips'?'Pick 3 words first!':q.type==='photo'?'Add a photo of your map first!':'Answer this one first! Stuck? Tap Show me an example.';toast(m);say(m);return;}
+  if(V.q<c.qs.length-1){V.q++;render();return;}
+  finishChapter(c);
+}
+function finishChapter(c){
+  const first=!isDone(c.n);let xp=c.type==='build'?200:100;
+  const w=worldOf(c),wasClear=CH.filter(x=>x.sec===w.k).every(x=>isDone(x.n));
+  if(first){ST.done[c.n]=Date.now();}
+  const cleared=first&&!wasClear&&CH.filter(x=>x.sec===w.k).every(x=>isDone(x.n));
+  if(cleared)xp+=300;
+  if(first){ST.xp=(ST.xp||0)+xp;save();notifyParent(c);}
+  $('luText').innerHTML=c.final?'YOU MADE<br>A GAME!':cleared?`🏅<br>${esc(w.nm.toUpperCase())}<br>CLEARED!`:'CHAPTER '+c.n+'<br>COMPLETE!';
+  $('luXp').textContent=first?`+${xp} XP`+(cleared?' (WORLD BONUS!)':''):'Already complete ★';
+  $('luNote').textContent=c.final?'You cleared all 4 worlds. Time for the family premiere! 🎉':cleared?`World ${w.n} done! World ${w.n+1} is open.`:'Mom gets a note that you finished this chapter.';
+  $('levelup').style.display='flex';say(c.final?'You made a game!':cleared?w.nm+' cleared!':'Chapter complete!');
+  $('luBtn').onclick=()=>{$('levelup').style.display='none';V.screen='map';render();};
+}
+async function notifyParent(c){
+  // In Ocean HQ: emails Mom (and Dad) the chapter's answers through the EmailJS
+  // Story Quest template set in Parent Mode → 🎮 Story Quest.
+  if(PREVIEW||!ES.storyTemplateId||!ES.serviceId||!ES.publicKey)return;
+  const emails=[ES.email1,ES.email2].filter(Boolean);if(!emails.length)return;
+  const w=worldOf(c);
+  let answers;
+  if(c.type==='build'){const n=Object.keys(ST.checks).filter(k=>k.startsWith(c.n+'_')&&ST.checks[k]).length;
+    answers=`Build chapter: he did it in Scratch (${n} steps checked off).`+(ST.method[c.n]?`\nHow he made it: ${(METHODS.find(m=>m.k===ST.method[c.n])||{}).t||ST.method[c.n]}`:'')+(c.ask&&A(c.ask.id)?`\n${c.ask.q} ${A(c.ask.id)}`:'');}
+  else answers=c.qs.map(q=>{let v=ST.a[q.id];if(q.type==='photo')v=v?'(map photo added: see Parent Mode)':'';else if(q.type==='chips')v=[...(v||[]),ST.a[q.id+'_own']].filter(Boolean).join(', ');else if(Array.isArray(v))v=v.join('\n• ');return `${q.q}\n${v||'(skipped)'}`;}).join('\n\n');
+  try{
+    if(!window.emailjs){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});window.emailjs.init(ES.publicKey);}
+    for(const to of emails)await window.emailjs.send(ES.serviceId,ES.storyTemplateId,{to_email:to,name:'Nathan',chapter:`Chapter ${c.n}: ${c.title}`,world:`World ${w.n}: ${w.nm}`,chapters_done:`${CH.filter(x=>isDone(x.n)).length} of 17`,answers});
+  }catch(e){console.warn('Story Quest email failed',e);}
+}
+function showEx(){
+  const q=chOf(V.ch).qs[V.q];
+  $('exBox').innerHTML=`<div class="exs"><div class="ex"><b>🌪️ Kai's story:</b> ${esc(q.ex[0])}</div><div class="ex"><b>🤖 Bolt's story:</b> ${esc(q.ex[1])}</div></div><div class="small" style="margin-top:6px">These are just examples. Your story is YOURS!</div>`;
+  say("Kai's story: "+q.ex[0]+". Bolt's story: "+q.ex[1]);
+}
+function addPhoto(f,id){
+  if(!f)return;const r=new FileReader();
+  r.onload=()=>{const img=new Image();img.onload=()=>{const s=Math.min(1,700/Math.max(img.width,img.height));const cv=document.createElement('canvas');cv.width=img.width*s;cv.height=img.height*s;cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);ST.a[id]=cv.toDataURL('image/jpeg',.7);save();renderQ();toast('Map added! 🗺️');};img.src=r.result;};
+  r.readAsDataURL(f);
+}
+
+// ═══════════ VOICE ═══════════
+let REC=null;
+function appendAns(t){const ta=$('ans');if(!ta)return;ta.value=(ta.value.trim()?ta.value.trim()+' ':'')+t;ta.dispatchEvent(new Event('input'));}
+function mic(btn){
+  if(DICT){
+    if(btn.classList.contains('on')){DICT.stop().catch(()=>{});return;}
+    DICT.onFinal(({text})=>appendAns(text));
+    DICT.onState(({state})=>{const on=state==='listening';btn.classList.toggle('on',on);btn.textContent=on?'🔴 Listening… tap to stop':'🎤 Talk';});
+    DICT.start().catch(()=>toast('Tap the 🎤 on your keyboard to talk!'));return;
+  }
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Tap the 🎤 on your keyboard to talk!');const ta=$('ans');if(ta)ta.focus();return;}
+  if(REC){REC.stop();return;}
+  REC=new SR();REC.lang='en-US';
+  btn.classList.add('on');btn.textContent='🔴 Listening…';
+  REC.onresult=e=>appendAns(e.results[0][0].transcript);
+  REC.onend=()=>{REC=null;btn.classList.remove('on');btn.textContent='🎤 Talk';};
+  REC.onerror=()=>toast("Didn't catch that — try again!");
+  REC.start();
+}
+
+// ═══════════ AI HELP ═══════════
+function storySoFar(){
+  const lines=[];
+  for(const c of CH){for(const q of (c.qs||[])){const v=ST.a[q.id];if(v&&q.type!=='photo')lines.push(q.q+' → '+(Array.isArray(v)?v.join('; '):v));}}
+  return lines.length?lines.join('\n'):'(Nothing yet: this is the very start.)';
+}
+const SYSTEM="You are Orcalus, a friendly orca helping Nathan, a 10-year-old boy, plan a story video game he will build himself in Scratch. He has big ideas but too many options overwhelm him, and he does not love reading.\nRULES:\n- Give EXACTLY 3 options, each 12 words or fewer, in simple words, each with one fitting emoji.\n- Build on HIS ideas and keep his names and words. You help him choose; you never take over his story.\n- Make the 3 options clearly different.\n- Everything must work in a beginner Scratch game: 2D characters, backdrops, speech bubbles, simple moving, clicking, key presses, sounds, a question with two answers. No 3D, no online multiplayer, no complicated fighting.\n- Kid-friendly: cartoon action and spooky-fun are fine; no gore, nothing truly scary.\n- 'tip': if his own idea would be hard in Scratch, one short encouraging sentence with a simpler version; else empty string.\nReply with ONLY JSON: {\"options\":[{\"emoji\":\"\",\"text\":\"\"},{\"emoji\":\"\",\"text\":\"\"},{\"emoji\":\"\",\"text\":\"\"}],\"tip\":\"\"}";
+async function askAI(user){
+  const parse=t=>{const m=String(t).match(/\{[\s\S]*\}/);if(!m)throw new Error('no json');return JSON.parse(m[0]);};
+  if(SAMPLE){const r=await SAMPLE(SYSTEM+'\n\n'+user,{modelTier:'quick'});return parse(r.text);}
+  if(!API_KEY)throw new Error('no key');
+  let err;
+  for(const m of MODELS){try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json','x-api-key':API_KEY,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:400,system:SYSTEM,messages:[{role:'user',content:user}]})});
+    const d=await r.json();if(d.error)throw new Error(d.error.message);return parse(d.content[0].text);
+  }catch(e){err=e;}}
+  throw err;
+}
+async function help(mode){
+  const q=chOf(V.ch).qs[V.q],cur=String(ST.a[q.id]||'').trim(),box=$('helpBox');
+  if(mode==='dump'&&!cur){toast('Type or talk ALL your ideas first. Messy is OK!');say('Dump all your ideas in the box first. Messy is okay! Then tap Too many ideas again, and I will sort them into 3 choices.');return;}
+  box.innerHTML='<div class="loading blink">ORCALUS IS THINKING…</div>';
+  const user=`STORY SO FAR:\n${storySoFar()}\n\nQUESTION: ${q.q}\n\n`+(mode==='dump'?`He has too many ideas and feels stuck. Everything in his head: "${cur}"\nSort HIS ideas into 3 clear options. Combine or simplify his ideas; add nothing new.`:cur?`His idea so far: "${cur}"\nGive 3 options that build on it in different directions.`:`He has no idea yet. Give 3 fun options that fit his story so far.`);
+  let res;
+  try{res=await askAI(user);}catch(e){res={options:[{emoji:'🌪️',text:q.ex[0]},{emoji:'🤖',text:q.ex[1]}],tip:'',offline:true};}
+  let h=`<div class="small" style="margin-top:12px">${res.offline?"Orcalus can't think right now. Here are ideas to start from:":'Tap the one you like best. You can change the words after!'}</div><div class="choices">`;
+  (res.options||[]).slice(0,3).forEach((o,i)=>{h+=`<button class="choice" data-choose="${esc(o.text)}"><span class="e">${esc(o.emoji||'⭐')}</span><span>${i+1}. ${esc(o.text)}</span></button>`;});
+  h+='</div>'+(res.tip?`<div class="tip">🧩 ${esc(res.tip)}</div>`:'')+`<div class="tools"><button class="tool" data-help="choose">🔄 New choices</button><button class="tool" data-readchoices="1">🔊 Read them</button></div>`;
+  box.innerHTML=h;
+}
+
+// ═══════════ BUILD CHAPTERS ═══════════
+const short=s=>String(s).split(/[,—]/)[0].trim()||s;
+function methodSteps(m,who){
+  if(m==='paper')return [`Draw <b>${who}</b> on white paper with dark, thick lines. Make them BIG.`,`Take a photo of your drawing (a grown-up can help) and get it onto this device.`,`In Scratch, hover over the <b>cat-face button</b> (bottom right) and pick <b>⬆️ Upload Sprite</b>. Choose your photo.`,`Click the <b>Costumes</b> tab. Use the <b>Eraser</b> to clean up the white paper around <b>${who}</b>.`];
+  if(m==='paint')return [`Hover over the <b>cat-face button</b> (bottom right) and pick <b>🖌️ Paint</b>.`,`Draw <b>${who}</b> using the circle, rectangle, brush, and fill tools. Look at your plan above!`];
+  return [`Click the <b>cat-face button</b> (bottom right) and search for something close to <b>${who}</b>.`,`Click the <b>Costumes</b> tab. Use <b>Fill</b> to change colors and the <b>Brush</b> to add details from your plan.`];
+}
+function buildSteps(c){
+  const m=ST.method[c.n],H=short(name()),S=short(A('sk')||'your sidekick'),Vn=short(A('vname')||'your villain'),P=[];
+  const places=['p1_name','p2_name','p3_name'].map(A).filter(Boolean);
+  if(c.n===2){
+    P.push({h:'GET READY',s:[{t:'Ask a grown-up to sign in at <b>scratch.mit.edu</b>, then click <b>Create</b>.'},{t:'At the top, change "Untitled" to <b>My Game</b>. (You\'ll give it a real name in Chapter 10!)'},{t:'Click the cat (<b>Sprite1</b>), then the little 🗑️ to delete it.'}]});
+    P.push({h:'MAKE YOUR HERO',s:methodSteps(m,esc(H)).map(t=>({t}))});
+    P.push({h:'FINISH YOUR HERO',s:[
+      {t:`In the <b>Sprite</b> box, type <b>${esc(H)}</b> as the name.`},
+      {t:'Click the <b>Costumes</b> tab. Right-click your costume and pick <b>duplicate</b>. Change the copy: a happy face or an action pose. Name them <b>normal</b> and <b>action</b>.'},
+      {t:'Click the <b>Code</b> tab. Snap these blocks together. The colors show where to find them on the left.',blocks:[B('events','when this sprite clicked'),B('looks','switch costume to [action]',1),B('looks',`say [Hi! I'm ${H}!] for (2) seconds`,1),B('looks','switch costume to [normal]',1)],skill:'NEW SKILL: YOUR FIRST CODE!'},
+      {t:`Click <b>${esc(H)}</b> on the stage to test it. 🎉`},
+      {t:'Click <b>File → Save now</b>.'}]});
+  }
+  if(c.n===8){
+    for(const [who,cat] of [[Vn,A('vcatch')||'their catchphrase'],[S,'something they would say']]){
+      const w=esc(who);
+      P.push({h:'MAKE '+w.toUpperCase(),s:[...methodSteps(m,w).map(t=>({t})),
+        {t:`Name the sprite <b>${w}</b>.`},
+        {t:'Make 2 costumes (right-click → duplicate): <b>normal</b> and <b>action</b>.'},
+        {t:'Code it so clicking them makes them talk:',blocks:[B('events','when this sprite clicked'),B('looks','switch costume to [action]',1),B('looks',`say [${cat}] for (2) seconds`,1),B('looks','switch costume to [normal]',1)]}]});
+    }
+    P.push({h:'UPGRADE YOUR HERO',s:[{t:`Click <b>${esc(H)}</b>. In the say block, change "Hi! I'm…" to the catchphrase: <i>${esc(A('catch')||'your catchphrase')}</i>.`}]});
+    P.push({h:'MAKE THEM TALK',s:[
+      {t:`Click <b>${esc(H)}</b> and add this:`,blocks:[B('events','when 🏁 clicked'),B('looks','say [first line] for (2) seconds',1),B('control','wait (2) seconds',1),B('looks','say [third line] for (2) seconds',1)],skill:'NEW SKILL: A CONVERSATION'},
+      {t:`Click <b>${esc(Vn)}</b> and add this. The <b>wait</b> makes them take turns!`,blocks:[B('events','when 🏁 clicked'),B('control','wait (2) seconds',1),B('looks','say [second line] for (2) seconds',1)]},
+      {t:'Click the green flag 🏁 to watch them talk. Change the words until it sounds right.'},{t:'Click <b>File → Save now</b>.'}]});
+  }
+  if(c.n===10){
+    const T=A('title')||'your game name',bs=places.length?places:['Place 1','Place 2'];
+    P.push({h:'NAME YOUR GAME',s:[{t:`At the top of Scratch, change "My Game" to <b>${esc(T)}</b>.`}]});
+    P.push({h:'BUILD YOUR PLACES',s:[{t:'Click the <b>Stage</b> (bottom right corner).'},...bs.map(p=>({t: m==='paper'?`Draw <b>${esc(p)}</b> on paper and take a photo. Hover the <b>picture button</b> under the Stage and pick <b>⬆️ Upload Backdrop</b>. Name it <b>${esc(p)}</b>.`:m==='paint'?`Hover the <b>picture button</b> under the Stage, pick <b>🖌️ Paint</b>, and draw <b>${esc(p)}</b>. Name it <b>${esc(p)}</b>.`:`Click <b>Choose a Backdrop</b>, search for something like <b>${esc(p)}</b>, then add details. Name it <b>${esc(p)}</b>.`}))]});
+    P.push({h:'TITLE SCREEN',s:[
+      {t:`Hover the picture button and pick <b>🖌️ Paint</b>. Use the <b>T</b> tool to write <b>${esc(T)}</b> and <b>Press SPACE to start</b>. Name this backdrop <b>Title</b>.`},
+      {t:'Click the <b>Stage</b>, then the <b>Code</b> tab. Build this:',blocks:[B('events','when 🏁 clicked'),B('looks','switch backdrop to [Title]',1),B('control','wait until < key [space] pressed? >',1),B('looks',`switch backdrop to [${bs[0]}]`,1)],skill:'NEW SKILL: A TITLE SCREEN'},
+      {t:`Click <b>${esc(H)}</b> and add this so they appear after the title:`,blocks:[B('events','when 🏁 clicked'),B('looks','hide',1),B('motion','set rotation style [left-right]',1),B('control','wait until < key [space] pressed? >',1),B('looks','show',1)]}]});
+    P.push({h:'MAKE YOUR HERO WALK',s:[
+      {t:`Still on <b>${esc(H)}</b>, add these two:`,blocks:[B('events','when [right arrow] key pressed'),B('motion','point in direction (90)',1),B('motion','move (10) steps',1),B('events','when [left arrow] key pressed'),B('motion','point in direction (-90)',1),B('motion','move (10) steps',1)],skill:'NEW SKILL: MOVING WITH ARROW KEYS'},
+      {t:'Click 🏁, press SPACE, then use the arrow keys. Your hero is walking in your world! 🎮'},{t:'Click <b>File → Save now</b>.'}]});
+  }
+  if(c.n===12||c.n===14){
+    const ns=c.n===12?[1,2]:[3,4];
+    if(c.n===12)P.push({h:'CONNECT THE TITLE',s:[{t:'Click the <b>Stage</b>. In your title code, drag off the last block (switch backdrop…) and put this in its place:',blocks:[B('events','broadcast [Scene 1]',1)],skill:'NEW SKILL: BROADCAST (SENDING A MESSAGE)'},{t:'In the broadcast dropdown, pick <b>New message</b> and type <b>Scene 1</b>. A broadcast is like yelling "Scene 1, GO!" to every character.'}]});
+    else P.push({h:'GET SOUNDS READY',s:[{t:'Click a character, then the <b>Sounds</b> tab. Hover the <b>speaker button</b> and pick <b>🔍 Choose a Sound</b>. Try the <b>Effects</b> section: a door creak, a whoosh, a roar!',skill:'NEW SKILL: SOUND EFFECTS'}]});
+    for(const n of ns){
+      const where=A(`s${n}_where`)||'your place',who=Array.isArray(ST.a[`s${n}_who`])?ST.a[`s${n}_who`]:[],next=n===4?'Big Choice':'Scene '+(n+1);
+      const stage=[B('events',`when I receive [Scene ${n}]`),B('looks',`switch backdrop to [${where}]`,1)];
+      if(c.n===14)stage.push(B('sound','start sound [your effect]',1));
+      stage.push(B('control','wait (1) seconds',1),B('control','wait until < key [space] pressed? >',1),B('events',`broadcast [${next}]`,1));
+      const steps=[{t:`📖 Your plan: <i>${esc(A(`s${n}_what`)||'…')}</i>`},{t:`💬 What they say: <i>${esc(A(`s${n}_say`)||'…')}</i>`},
+        {t:'Click the <b>Stage</b> and add this. The player presses SPACE to go on:',blocks:stage}];
+      (who.length?who:[H]).forEach((w,i)=>steps.push({t:`Click <b>${esc(w)}</b>. Drag them on the stage to where they should stand first (the <b>go to</b> block fills in the numbers). Then add:`,blocks:[B('events',`when I receive [Scene ${n}]`),B('looks','show',1),B('motion','go to x: ( ) y: ( )',1),...(i>0?[B('control',`wait (${i*2}) seconds`,1)]:[]),B('looks','say [their line] for (2) seconds',1)]}));
+      steps.push({t:`Any character NOT in Scene ${n}: click them and add this so they hide:`,blocks:[B('events',`when I receive [Scene ${n}]`),B('looks','hide',1)],skill:n===1?'NEW SKILL: SHOW + HIDE':''});
+      steps.push({t:`Click 🏁 and play to the end of Scene ${n}. Then save!`});
+      P.push({h:'SCENE '+n,s:steps});
+    }
+  }
+  if(c.n===16){
+    const o1=A('opt1')||'choice 1',o2=A('opt2')||'choice 2';
+    P.push({h:'THE BIG CHOICE',s:[{t:`Click <b>${esc(H)}</b> and build this. <b>answer</b> is in Sensing. The <b>=</b> block is in Operators.`,blocks:[B('events','when I receive [Big Choice]'),B('sensing',`ask [Type 1 to ${o1} or 2 to ${o2}] and wait`,1),B('control','if < (answer) = (1) > then',1),B('events','broadcast [Ending 1]',1),B('control','else',1),B('events','broadcast [Ending 2]',1)],skill:'NEW SKILL: ASK + IF/ELSE'},{t:'The broadcasts go INSIDE the if/else block. Make new messages called <b>Ending 1</b> and <b>Ending 2</b>.'}]});
+    for(const n of [1,2])P.push({h:'ENDING '+n,s:[{t:`📖 Your plan: <i>${esc(A(`e${n}_what`)||'…')}</i>`},
+      {t:'Click the <b>Stage</b> and add:',blocks:[B('events',`when I receive [Ending ${n}]`),B('looks',`switch backdrop to [${A(`e${n}_where`)||'your place'}]`,1)]},
+      {t:`Click <b>${esc(H)}</b> and add the last words:`,blocks:[B('events',`when I receive [Ending ${n}]`),B('looks','show',1),B('looks',`say [${A(`e${n}_say`)||'…'}] for (3) seconds`,1),B('looks',`say [${A('lastLine')||'the last line'}] for (3) seconds`,1)]},
+      {t:`Hide anyone who is NOT in Ending ${n} (when I receive → hide).`},{t:`Play the game and type ${n}. Does Ending ${n} work? Save!`}]});
+  }
+  if(c.n===17){
+    P.push({h:'PICK YOUR MUSIC',pick:'music'});
+    const mu=ST.method['17music'];
+    if(mu==='loops')P.push({h:'SCRATCH LOOPS',s:[{t:'Click the <b>Stage</b>, then the <b>Sounds</b> tab. Hover the speaker button, pick <b>🔍 Choose a Sound</b>, and click the <b>Loops</b> section. Tap ▶ to listen. Pick your favorite!'}]});
+    if(mu==='garage')P.push({h:'YOUR OWN BEAT',s:[{t:'Open <b>GarageBand</b> and make a beat for your game. About 30 seconds is plenty. It will repeat.'},{t:'Export it as an <b>MP3</b> (Share → Export Song to Disk) and get it onto the device you use for Scratch.'},{t:'In Scratch, click the <b>Stage</b> → <b>Sounds</b> tab → hover the speaker button → <b>⬆️ Upload Sound</b>.'}]});
+    if(mu)P.push({h:'PLAY IT IN YOUR GAME',s:[{t:'Click the <b>Stage</b> → <b>Code</b> tab, and add this so your music plays the whole game:',blocks:[B('events','when 🏁 clicked'),B('control','forever',1),B('sound','play sound [your music] until done',1)],skill:'NEW SKILL: BACKGROUND MUSIC'}]});
+    P.push({h:'PLAYTEST',s:[{t:"Ask someone in your family to play your WHOLE game while you watch. Don't help them!"},{t:'Ask them for <b>one compliment</b> and <b>one idea</b>.'},{t:'Fix ONE thing to make it better. Save!'}]});
+    P.push({h:'🎉 FAMILY PREMIERE',s:[{t:'Pick a premiere night with your family. Make snacks. Dim the lights.'},{t:'Play your game on the biggest screen you have. You made this! 🏆'}]});
+  }
+  return P;
+}
+function renderBuild(){
+  const c=chOf(V.ch),needsMethod=[2,8,10].includes(c.n);
+  let h=top('map','MAP')+`<div class="px" style="font-size:.58rem;color:#c9b2ff;margin-top:10px">WORLD ${worldOf(c).n} · CHAPTER ${c.n} · BUILD</div><div class="px" style="font-size:1rem;margin:10px 0;line-height:1.6">${c.ic} ${esc(c.title.toUpperCase())}</div><div class="box">${guide(c.say)}</div>`;
+  const rc=c.recap.filter(id=>A(id));
+  h+=`<div class="recap"><div class="px" style="font-size:.5rem;color:var(--gold)">YOUR PLAN</div>${rc.length?rc.map(id=>`<div><span>${esc(qLabel(id))}</span> ${esc(A(id))}</div>`).join(''):'<div class="small">Your answers from the planning chapters show up here, so you don\'t have to remember them.</div>'}</div>`;
+  if(c.ask){const q=c.ask;h+=`<div class="qtext" style="font-size:1.15rem">${esc(q.q)}</div><textarea id="ask" style="min-height:60px" placeholder="Like: ${esc(q.ex[0])} or ${esc(q.ex[1])}">${esc(ST.a[q.id]||'')}</textarea>`;}
+  if(needsMethod)h+=`<div class="skill" style="background:none;border-color:var(--gold);color:var(--gold)">FIRST, PICK ONE WAY TO MAKE ${c.n===10?'YOUR PLACES':c.n===8?'THEM':'YOUR HERO'}:</div><div class="methods">${METHODS.map(x=>`<button class="method${ST.method[c.n]===x.k?' on':''}" data-method="${x.k}"><span class="e">${x.e}</span><span>${x.t}<small>${x.s}</small></span></button>`).join('')}</div>`;
+  if(!needsMethod||ST.method[c.n]){
+    let i=0;
+    for(const p of buildSteps(c)){
+      h+=`<div class="sec">${p.h}</div>`;
+      if(p.pick==='music'){h+=`<div class="methods">${[['loops','🎵',"Scratch's Loops library","Quick. Already built into Scratch."],['garage','🎹','My own beat in GarageBand','Make it, export it, upload it']].map(([k,e,t,s])=>`<button class="method${ST.method['17music']===k?' on':''}" data-music="${k}"><span class="e">${e}</span><span>${t}<small>${s}</small></span></button>`).join('')}</div>`;continue;}
+      for(const s of p.s){const id=c.n+'_'+(i++),ok=!!ST.checks[id];
+        if(s.skill)h+=`<div class="skill">⚡ ${s.skill}</div>`;
+        h+=`<div class="step${ok?' ok':''}"><button class="cb" data-check="${id}" aria-label="Done">${ok?'✓':''}</button><div class="tx">${s.t}${s.blocks?`<div class="blocks">${s.blocks.map(b=>`<span class="blk ${b.cat}${b.ind?' ind':''}">${esc(b.l)}</span>`).join('')}</div>`:''}</div><button class="speak" data-readstep="1" aria-label="Read out loud">🔊</button></div>`;}
+    }
+    h+=`<div style="text-align:center;margin-top:24px"><a class="btn ice" href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">OPEN SCRATCH ↗</a></div>`;
+  }
+  $('app').innerHTML=h;
+  const ak=$('ask');if(ak)ak.oninput=()=>{ST.a[c.ask.id]=ak.value;save();};
+  $('bar').classList.remove('hidden');
+  $('barIn').innerHTML=`<button class="btn ghost" data-go="map">MAP</button><button class="btn gold" data-builddone="1">${c.final?'I MADE A GAME! ★':'CHAPTER DONE ★'}</button>`;
+}
+function qLabel(id){for(const c of CH){for(const q of (c.qs||[]).concat(c.ask?[c.ask]:[]))if(q.id===id)return q.q.replace(/\?.*$/,'?');}return id;}
+function buildDone(){
+  const c=chOf(V.ch);
+  if([2,8,10].includes(c.n)&&!ST.method[c.n]){toast('Pick a way to make it first!');return;}
+  if(c.n===17&&!ST.method['17music']){toast('Pick your music first!');return;}
+  if(c.ask&&!A(c.ask.id)){toast('Name your game first!');return;}
+  const left=document.querySelectorAll('.step:not(.ok)').length;
+  if(left){const m=`Almost! ${left} step${left>1?'s':''} left. Check each box when you finish it.`;toast(m);say(m);return;}
+  finishChapter(c);
+}
+
+// ═══════════ PARENT VIEW ═══════════
+function parentHTML(){
+  const doneN=CH.filter(c=>isDone(c.n)).length;
+  let h=(PARENT?`<div class="top"><a href="index.html">◀ OCEAN HQ</a><div class="xp">⭐ ${ST.xp||0} XP</div></div>`:top('title','BACK'))+`<div class="px" style="font-size:.9rem;margin:12px 0">👀 PARENT VIEW</div>
+   <div class="box small">Everything Nathan has written, chapter by chapter.${PREVIEW?' In his app this sits inside Parent Mode (behind your PIN), and you get an email each time he finishes a chapter.':''}</div>
+   <div class="box"><div class="px" style="font-size:.6rem;color:var(--mint)">${doneN} OF 17 CHAPTERS DONE · ⭐ ${ST.xp||0} XP</div></div>`;
+  for(const c of CH){
+    h+=`<div class="box pv"><h3>${isDone(c.n)?'✅':'⬜'} WORLD ${worldOf(c).n} · CH ${c.n}: ${esc(c.title.toUpperCase())}${isDone(c.n)?' · '+new Date(ST.done[c.n]).toLocaleDateString():''}</h3>`;
+    if(c.type==='build'){const n=Object.keys(ST.checks).filter(k=>k.startsWith(c.n+'_')&&ST.checks[k]).length;
+      h+=`<div class="small">Build chapter${ST.method[c.n]?' · made it by: '+esc((METHODS.find(m=>m.k===ST.method[c.n])||{}).t):''} · ${n} steps checked off</div>`;
+      if(c.ask)h+=`<div class="qa"><div>${esc(c.ask.q)}</div><div>${A(c.ask.id)?esc(A(c.ask.id)):'<span class="empty">not answered yet</span>'}</div></div>`;}
+    else for(const q of c.qs){
+      let v=ST.a[q.id];
+      if(q.type==='photo')v=v?`<img class="photo" src="${v}" alt="Nathan's map">`:'';
+      else if(q.type==='chips')v=esc([...(v||[]),ST.a[q.id+'_own']].filter(Boolean).join(', '));
+      else if(q.type==='notebook')v=(v||[]).map(x=>'• '+esc(x)).join('\n');
+      else v=esc(Array.isArray(v)?v.join(', '):v||'');
+      h+=`<div class="qa"><div>${esc(q.q)}</div><div>${v||'<span class="empty">not answered yet</span>'}</div></div>`;
+    }
+    h+='</div>';
+  }
+  return h;
+}
+
+// ═══════════ EVENTS ═══════════
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+  if(d.say!==undefined){say(d.say);return;}
+  if(d.go){V.screen=d.go;render();return;}
+  if(d.open){const c=chOf(+d.open);V.ch=c.n;V.q=0;V.screen=c.type==='build'?'build':'intro';render();return;}
+  if(d.startq){V.screen='q';V.q=0;render();return;}
+  if(d.qnav){qnav(+d.qnav);return;}
+  if(d.showex){showEx();return;}
+  if(d.help){help(d.help);return;}
+  if(d.readchoices){say([...document.querySelectorAll('.choice')].map((c,i)=>`Number ${i+1}. ${c.dataset.choose}.`).join(' '));return;}
+  if(d.choose!==undefined){const q=chOf(V.ch).qs[V.q];ST.a[q.id]=d.choose;save();if($('ans'))$('ans').value=d.choose;$('helpBox').innerHTML='';toast('Nice pick! ⭐ You can still change the words.');return;}
+  if(d.word){const q=chOf(V.ch).qs[V.q];const a=ST.a[q.id]=ST.a[q.id]||[];const i=a.indexOf(d.word);if(i>-1)a.splice(i,1);else if(a.length<3)a.push(d.word);else{toast('Only 3! Tap one to remove it first.');return;}save();t.classList.toggle('on');return;}
+  if(d.pick!==undefined){const q=chOf(V.ch).qs[V.q];ST.a[q.id]=d.pick;save();renderQ();return;}
+  if(d.who!==undefined){const q=chOf(V.ch).qs[V.q];const a=Array.isArray(ST.a[q.id])?ST.a[q.id]:(ST.a[q.id]=[]);const i=a.indexOf(d.who);if(i>-1)a.splice(i,1);else a.push(d.who);save();t.classList.toggle('on');return;}
+  if(d.addnote){const q=chOf(V.ch).qs[V.q],v=$('ans').value.trim();if(!v){toast('Type or talk a note first!');return;}(ST.a[q.id]=ST.a[q.id]||[]).push(v);save();renderQ();toast('Note added! 📓');return;}
+  if(d.delnote!==undefined){const q=chOf(V.ch).qs[V.q];ST.a[q.id].splice(+d.delnote,1);save();renderQ();return;}
+  if(d.spark){const l=SPARK[d.spark],s=l[Math.floor(Math.random()*l.length)];$('sparkBox').innerHTML=`<div class="spark">✨ ${esc(s)}</div>`;say(s);return;}
+  if(d.method){ST.method[V.ch]=d.method;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
+  if(d.music){ST.method['17music']=d.music;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
+  if(d.check){ST.checks[d.check]=!ST.checks[d.check];if(ST.checks[d.check])ST.xp=(ST.xp||0)+10;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
+  if(d.readstep){say(t.previousElementSibling.innerText);return;}
+  if(d.builddone){buildDone();return;}
+});
+
+// ═══════════ SNOW ═══════════
+const cv=$('snow'),cx=cv.getContext('2d'),fl=[];
+const size=()=>{cv.width=innerWidth;cv.height=innerHeight;};size();addEventListener('resize',size);
+for(let i=0;i<55;i++)fl.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,s:2+Math.floor(Math.random()*3)*2,v:.4+Math.random()});
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(function tick(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle='rgba(220,240,255,.7)';for(const p of fl){if(!still){p.y+=p.v;p.x+=Math.sin(p.y/40)*.3;if(p.y>cv.height){p.y=-6;p.x=Math.random()*cv.width;}}cx.fillRect(Math.round(p.x),Math.round(p.y),p.s,p.s);}if(!still)requestAnimationFrame(tick);})();
+
+init();
+}
+</script>
+</body>
+</html>

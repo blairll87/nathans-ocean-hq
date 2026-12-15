@@ -6,12 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="3.4.3">
+<meta name="version" content="3.4.4">
 <title>Nathan's Ocean HQ</title>
 <script>
 // Cache bust
 (function(){
-  var v='3.4.3';
+  var v='3.4.4';
   var url=window.location.href;
   var m=url.match(/[?&]v=([^&]*)/);
   if(!m||m[1]!==v){
@@ -813,6 +813,9 @@ body.theme-night {
       <div style="font-size:.8rem;color:rgba(255,255,255,.9);font-family:'Fredoka One',cursive">Tap ↓</div>
     </div>
 
+    <!-- Winter Break Edition: Story Quest (teaser from Dec 14, unlocks Dec 21 — see renderStoryQuestBanner) -->
+    <div id="storyQuestBanner"></div>
+
     <!-- Ocean fact FIRST - sets the tone! -->
     <div class="fact-card" id="factCard" style="margin-top:4px">
       <div class="fact-eyebrow">🔬 Today's Ocean Fact</div>
@@ -1044,7 +1047,7 @@ body.theme-night {
 </div><!-- end scroll -->
 
 <!-- version footer -->
-<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.3</div>
+<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.4</div>
 
 <!-- ═══════════════════════ BOTTOM NAV ═══════════════════════ -->
 <div class="bottom-nav">
@@ -1093,6 +1096,7 @@ body.theme-night {
         <div class="admin-tab" onclick="showAdminTab('pets',this)">🐋 Pets</div>
         <div class="admin-tab" onclick="showAdminTab('jiji',this)">📏 JiJi</div>
         <div class="admin-tab" onclick="showAdminTab('email',this)">📧 Email</div>
+        <div class="admin-tab" onclick="showAdminTab('story',this)">🎮 Story Quest</div>
         <div class="admin-tab" onclick="showAdminTab('backup',this)">💾 Backup</div>
       </div>
 
@@ -1189,6 +1193,22 @@ body.theme-night {
           <input class="admin-input" type="text" id="emailjsPublicKey" placeholder="EmailJS Public Key">
           <button class="admin-btn" onclick="saveEmailSettings()">Save Email Settings</button>
           <button class="admin-btn admin-btn-secondary" onclick="sendTestEmail()" style="margin-top:4px">Send Test Report Now</button>
+        </div>
+      </div>
+
+      <!-- Story Quest -->
+      <div class="admin-panel" id="ap-story">
+        <div class="admin-section">
+          <div class="admin-section-title">🎮 Story Quest — Winter Break Edition</div>
+          <div style="font-size:.72rem;color:var(--dim);margin-bottom:8px">Teaser shows on Nathan's Home screen starting Dec 14. Story Quest unlocks Dec 21.</div>
+          <a class="admin-btn" href="story-quest.html?parent=1" style="display:block;text-align:center;text-decoration:none">👀 See Nathan's answers</a>
+          <a class="admin-btn admin-btn-secondary" href="story-quest.html?preview=1" style="display:block;text-align:center;text-decoration:none;margin-top:4px">Try it yourself (preview — doesn't touch his saves)</a>
+        </div>
+        <div class="admin-section" style="border-top:1px solid var(--border);padding-top:14px">
+          <div class="admin-section-title">Chapter-done emails</div>
+          <div style="font-size:.72rem;color:var(--dim);margin-bottom:8px">Sent to the emails in the 📧 Email tab each time he finishes a chapter. Needs its own EmailJS template — paste its Template ID here.</div>
+          <input class="admin-input" type="text" id="storyTemplateId" placeholder="EmailJS Template ID for Story Quest">
+          <button class="admin-btn" onclick="saveStoryTemplate()">Save</button>
         </div>
       </div>
 
@@ -3972,6 +3992,7 @@ function loadAdminSettings(){
   var si=document.getElementById('emailjsServiceId');if(si)si.value=es.serviceId||'';
   var ti=document.getElementById('emailjsTemplateId');if(ti)ti.value=es.templateId||'';
   var pk=document.getElementById('emailjsPublicKey');if(pk)pk.value=es.publicKey||'';
+  var st=document.getElementById('storyTemplateId');if(st)st.value=es.storyTemplateId||'';
   // JiJi
   var ji=document.getElementById('jijiPctInput');if(ji)ji.value=S.jijiPct||0;
   var jl=document.getElementById('jijiLastUpdated');if(jl)jl.textContent=S.jijiPctDate?'Last updated: '+S.jijiPctDate:'';
@@ -4073,14 +4094,42 @@ function updatePetBirthday(i,v){if(S.pods&&S.pods[i]){S.pods[i].birthday=v;save(
 
 // Email settings
 function saveEmailSettings(){
-  S.emailSettings={
+  // Keep other saved keys (Anthropic key, Story Quest template) when saving email fields
+  S.emailSettings=Object.assign({},S.emailSettings||{},{
     email1:document.getElementById('email1Input').value,
     email2:document.getElementById('email2Input').value,
     serviceId:document.getElementById('emailjsServiceId').value,
     templateId:document.getElementById('emailjsTemplateId').value,
     publicKey:document.getElementById('emailjsPublicKey').value,
-  };
+  });
   save();showToast('Email settings saved!');
+}
+
+function saveStoryTemplate(){
+  if(!S.emailSettings)S.emailSettings={};
+  S.emailSettings.storyTemplateId=document.getElementById('storyTemplateId').value.trim();
+  save();showToast('Story Quest emails saved!');
+}
+
+// Story Quest home banner: nothing before Dec 14, teaser Dec 14–20, playable from Dec 21
+var SQ_TEASER='2026-12-14', SQ_UNLOCK='2026-12-21';
+function renderStoryQuestBanner(){
+  var el=document.getElementById('storyQuestBanner');if(!el)return;
+  var d=new Date(),today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var box='display:flex;align-items:center;justify-content:space-between;gap:10px;text-decoration:none;background:linear-gradient(135deg,#0b1030,#2b3aa8);border:3px solid #7fe3ff;border-radius:14px;padding:12px 14px;margin-bottom:8px;box-shadow:0 4px 0 #070a22';
+  if(today<SQ_TEASER){el.innerHTML='';return;}
+  if(today<SQ_UNLOCK){
+    var days=Math.round((new Date(SQ_UNLOCK+'T00:00:00')-new Date(today+'T00:00:00'))/864e5);
+    el.innerHTML='<div style="'+box+'"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:1.6rem">🔒❄️</div><div>'+
+      '<div style="font-family:\'Fredoka One\',cursive;font-size:.95rem;color:#7fe3ff">Top Secret Winter Break Mission</div>'+
+      '<div style="font-size:.68rem;color:rgba(255,255,255,.85)">Something big is coming. Get your ideas ready…</div></div></div>'+
+      '<div style="font-size:.8rem;color:#ffd447;font-family:\'Fredoka One\',cursive;text-align:center">'+days+(days===1?' day':' days')+'</div></div>';
+    return;
+  }
+  el.innerHTML='<a href="story-quest.html" style="'+box+'"><div style="display:flex;align-items:center;gap:10px"><div style="font-size:1.6rem">🎮❄️</div><div>'+
+    '<div style="font-family:\'Fredoka One\',cursive;font-size:.95rem;color:#7fe3ff">Story Quest — Winter Break Edition</div>'+
+    '<div style="font-size:.68rem;color:rgba(255,255,255,.85)">Make your OWN video game!</div></div></div>'+
+    '<div style="font-size:.85rem;color:#ffd447;font-family:\'Fredoka One\',cursive">Play ▶</div></a>';
 }
 
 function buildEmailReport(){
@@ -4510,7 +4559,10 @@ window.updatePetName=updatePetName;
 window.updatePetBirthday=updatePetBirthday;
 window.buyToy=buyToy;
 window.claimReward=claimReward;
+window.saveStoryTemplate=saveStoryTemplate;
 
+renderStoryQuestBanner();
+setInterval(renderStoryQuestBanner,60*60*1000);
 loadFromCloud();
 </script>
 </body>
