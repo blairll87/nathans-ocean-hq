@@ -131,7 +131,7 @@ const PREVIEW = /[?&]preview/.test(location.search) || (!/github\.io$|^localhost
 const FB_CONFIG={apiKey:"AIzaSyCFPPvFNiTF-Tc9e53Tp52oPw99cEGUYoA",authDomain:"nathans-ocean-hq.firebaseapp.com",projectId:"nathans-ocean-hq",storageBucket:"nathans-ocean-hq.firebasestorage.app",messagingSenderId:"25258496859",appId:"1:25258496859:web:2928e69ab8f73d559bc07e"};
 const MODELS=['claude-haiku-5-5','claude-haiku-4-5-20251001'];
 const PARENT=/[?&]parent/.test(location.search)&&!PREVIEW;
-const UNLOCK='2026-12-21';
+const UNLOCK='2026-12-20';
 const TODAY=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
 const LOCKED=!PREVIEW&&!PARENT&&TODAY<UNLOCK;
 const LS_KEY=PREVIEW?'storyQuestPreview':'storyQuestV2';
