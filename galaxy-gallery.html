@@ -1,0 +1,465 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Galaxy HQ art gallery</title>
+<style>body{margin:0;background:#0d0a2e;color:#ece9ff;font-family:Nunito,Arial,sans-serif;padding:14px;max-width:760px;margin:0 auto}
+h1{font-size:1.3rem;margin:6px 0}h2{font-size:1rem;color:#fbbf24;margin:22px 0 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.c{background:#1b1650;border:1.5px solid rgba(167,139,250,.3);border-radius:14px;padding:10px;text-align:center}
+.c b{display:block;font-size:.86rem}.c i{display:block;font-style:normal;font-size:.68rem;color:#8f88c4;margin-top:2px}.c p{font-size:.65rem;color:#c4bdf0;margin:5px 0 0;line-height:1.35}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}</style></head><body>
+<h1>Galaxy HQ art gallery</h1><div style="font-size:.8rem;color:#c4bdf0">Every alien pet, Orcalus in his spacesuit and each planet. Tell me the number or name of anything you want changed.</div>
+<script>
+// ═══════════════════════════════════════════════════════════
+// GALAXY HQ — DATA + BALANCE CONFIG
+// Every number you might want to tune is in GX_CONFIG.
+// ═══════════════════════════════════════════════════════════
+const GX_CONFIG = {
+  launchDate: '2027-01-11',
+  homeworkStars: 10,          // whole after-school schedule checked off
+  factStarsNew: 2,            // daily space fact, new to him
+  factStarsKnew: 1,           // daily space fact, already knew
+  fuel: { reading: 2, jiji: 2, spanish: 1, vocab: 1 },
+  mineBase: 3,                // samples per daily mine tap (+1 per Mining Drill level)
+  hatchNeed: 5,               // how much of EACH of a planet's 2 materials to mine to hatch pet 2
+  foodCost: 1,                // samples per alien-pet meal
+  podCost: 10,                // samples per Habitat Pod
+  startSlots: 5,              // alien pet slots at the start
+  mysteryBase: 0.10,          // chance a trip finds a mystery planet
+  mysteryPerScanner: 0.07,    // extra chance per Enhanced Scanner level
+  warpSave: [0, 0.05, 0.10, 0.15],
+  upgrades: {
+    warp:    {name:'Warp Drive',        icon:'🚀', costs:[150,250,350], desc:'Saves fuel on every trip'},
+    scanner: {name:'Enhanced Scanner',  icon:'📡', costs:[100,175,250], desc:'Finds more mystery planets'},
+    drill:   {name:'Mining Drill',      icon:'⛏️', costs:[120,200,300], desc:'+1 sample every time you mine'}
+  },
+  gameRewards: [   // first play each day pays one of these at random
+    {t:'stars',   amt:[2,3,4,5], label:'⭐'},
+    {t:'samples', amt:[2,3,4],   label:'🧪'},
+    {t:'fuel',    amt:[2,3,4],   label:'⚡'}
+  ]
+};
+
+// 8-step rank ladder. Thresholds are the same as the ocean ladder so his rank carries over.
+const GX_RANKS = [
+  {min:0,    title:'Space Cadet',    badge:'🧑‍🚀', color:'#22d3ee'},
+  {min:50,   title:'Pilot',          badge:'🛩️', color:'#38bdf8'},
+  {min:120,  title:'Navigator',      badge:'🧭', color:'#a78bfa'},
+  {min:200,  title:'Lieutenant',     badge:'🎖️', color:'#f472b6'},
+  {min:350,  title:'Commander',      badge:'🚀', color:'#fb923c'},
+  {min:500,  title:'Captain',        badge:'⭐', color:'#fbbf24'},
+  {min:750,  title:'Admiral',        badge:'👑', color:'#fcd34d'},
+  {min:1000, title:'Galaxy Legend',  badge:'🌌', color:'#f0abfc'}
+];
+
+// Route: real order from the Sun, Moon first. Then the Milky Way chase.
+// c = theme color (accent), rgb for glows, bg = page background tint
+const GX_ROUTE = [
+ {id:'moon', name:'The Moon', emoji:'🌙', cost:10, c:'#cbd5e1', rgb:'203,213,225', bg:'#0f1226', milky:false,
+  blurb:'Earth\'s only natural satellite.',
+  facts:['The Moon is about 239,000 miles from Earth.','It has no air, so footprints from Apollo astronauts can last for millions of years.','The same side always faces Earth, so we never see the far side from here.'],
+  chen:'Moon base is quiet, Nathan. The plague hasn\'t reached it, but Zorblax\'s sneeze-clouds are drifting this way. Grab dust and rock for the lab!',
+  mats:[{id:'moon_dust',name:'Moon Dust',emoji:'🌫️',why:'Moon dust is sharp and jagged because wind and water never wore it smooth.'},
+        {id:'moon_rock',name:'Moon Rock',emoji:'🪨',why:'Moon rocks are about 4.5 billion years old, almost as old as the Moon itself.'}],
+  pets:[{id:'dust_hopper',name:'Dust Hopper',emoji:'🐇',food:'Dust Crumbs',color:'#cbd5e1',shape:'bunny',why:'The Moon has one-sixth of Earth\'s gravity, so everything bounces really high there.'},
+        {id:'farside_fox',name:'Far-Side Fox',emoji:'🦊',food:'Rock Candy',color:'#94a3b8',shape:'fox',why:'The Moon\'s far side always faces away from Earth, so this fox hides where we can\'t see it.'}],
+  game:'tap', gameName:'Moon Hop', gameHint:'Tap the glowing moon rocks before they bounce away!'},
+ {id:'mercury', name:'Mercury', emoji:'⚫', cost:20, c:'#d6a77a', rgb:'214,167,122', bg:'#1a1209', milky:false,
+  blurb:'The smallest planet, closest to the Sun.',
+  facts:['Mercury is the smallest planet in our solar system.','One year on Mercury is only 88 Earth days.','It has water ice hiding in craters at its poles that never see sunlight.'],
+  chen:'Mercury is scorching on one side and freezing on the other. The cure lab needs polar ice and iron ore. Stay cool, space warrior!',
+  mats:[{id:'polar_ice',name:'Polar Ice',emoji:'🧊',why:'Ice hides inside Mercury\'s polar craters, where sunlight never reaches.'},
+        {id:'iron_ore',name:'Iron Ore',emoji:'⛓️',why:'Mercury has a giant iron core that makes up most of the planet.'}],
+  pets:[{id:'crater_scuttler',name:'Crater Scuttler',emoji:'🦀',food:'Ice Chips',color:'#c4a484',shape:'crab',why:'Mercury is covered in craters, and this little crab lives in the icy ones.'},
+        {id:'ironcore_armadillo',name:'Iron-Core Armadillo',emoji:'🦔',food:'Iron Filings',color:'#8b8b99',shape:'armadillo',why:'Mercury\'s huge iron core is why its armored friend is so tough.'}],
+  game:'memory', gameName:'Crater Match', gameHint:'Flip the crater cards and find the matching pairs!'},
+ {id:'venus', name:'Venus', emoji:'🟡', cost:25, c:'#fcd34d', rgb:'252,211,77', bg:'#1f1806', milky:false,
+  blurb:'The hottest planet, wrapped in thick clouds.',
+  facts:['Venus is the hottest planet, hotter than Mercury, at about 900°F.','A day on Venus is longer than its year.','Venus spins backward compared with most planets.'],
+  chen:'Venus is the hottest planet and its clouds are made of acid. Your suit can handle it, Nathan. Bring me sulfur crystals and volcanic glass!',
+  mats:[{id:'sulfur',name:'Sulfur Crystals',emoji:'💛',why:'Venus\'s clouds contain sulfur compounds that form sulfuric acid droplets.'},
+        {id:'volcanic_glass',name:'Volcanic Glass',emoji:'🖤',why:'Venus has more volcanoes than any other planet, and lava cooling fast makes glass.'}],
+  pets:[{id:'cloud_floater',name:'Cloud Floater',emoji:'☁️',food:'Sulfur Puffs',color:'#fde68a',shape:'cloud',why:'Venus is covered in thick clouds all the way around, so a floater is right at home.'},
+        {id:'volcano_gecko',name:'Volcano Gecko',emoji:'🦎',food:'Glass Crunch',color:'#fb923c',shape:'gecko',why:'Venus is covered in volcanoes, and this gecko loves the heat.'}],
+  game:'tap', gameName:'Cloud Pop', gameHint:'Pop the sulfur clouds, but skip the lava!'},
+ {id:'mars', name:'Mars', emoji:'🔴', cost:30, c:'#f87171', rgb:'248,113,113', bg:'#1f0d0a', milky:false,
+  blurb:'The red planet, home of the tallest volcano.',
+  facts:['Mars looks red because its dust is full of iron rust.','Olympus Mons on Mars is the tallest volcano we know of, about three times as tall as Mount Everest.','Mars has ice caps made of water ice and frozen carbon dioxide, which is dry ice.'],
+  chen:'Mars! The red planet has been a favorite of explorers for years. Dig up iron dust and dry ice, and watch out for dust storms.',
+  mats:[{id:'iron_dust',name:'Iron Dust',emoji:'🟠',why:'Iron in Martian dust rusts, which is why the whole planet looks red.'},
+        {id:'dry_ice',name:'Dry Ice',emoji:'❄️',why:'Mars\'s polar caps hold frozen carbon dioxide, also called dry ice.'}],
+  pets:[{id:'rust_burrower',name:'Rust Burrower',emoji:'🐭',food:'Iron Dust',color:'#ea580c',shape:'mole',why:'Martian soil is full of iron rust, so a burrower stays rusty-red.'},
+        {id:'icecap_hare',name:'Ice-Cap Hare',emoji:'🐰',food:'Dry Ice Pops',color:'#e0f2fe',shape:'bunny',why:'Mars\'s poles have ice caps, and this hare lives in the snowy parts.'}],
+  game:'scramble', gameName:'Rover Code', gameHint:'Unscramble the space word to send the rover home!'},
+ {id:'jupiter', name:'Jupiter', emoji:'🌀', cost:35, c:'#fb923c', rgb:'251,146,60', bg:'#1d1208', milky:false,
+  blurb:'The giant planet with the Great Red Spot.',
+  facts:['Jupiter is the biggest planet, more than 1,300 Earths could fit inside it.','The Great Red Spot is a storm that has been raging for hundreds of years.','Europa, one of Jupiter\'s moons, hides a giant ocean under its ice.'],
+  chen:'Jupiter\'s storms are bigger than Earth, Nathan! Gather swirl gas and ice from Europa. Keep your ship steady!',
+  mats:[{id:'swirl_gas',name:'Swirl Gas',emoji:'🌪️',why:'Jupiter is mostly hydrogen and helium gas, swirled into stripes by fast winds.'},
+        {id:'europa_ice',name:'Europa Ice',emoji:'🧊',why:'Europa has a thick ice shell with a salty ocean hidden beneath it.'}],
+  pets:[{id:'storm_surfer',name:'Storm Surfer',emoji:'🏄',food:'Gas Gumdrops',color:'#f97316',shape:'surfer',why:'Jupiter\'s Great Red Spot is a giant storm, and surfers ride the swirling winds.'},
+        {id:'europa_eel',name:'Europa Eel',emoji:'🐍',food:'Ice Slush',color:'#38bdf8',shape:'eel',why:'Scientists think Europa\'s hidden ocean could hold life, maybe even eel-like swimmers.'}],
+  game:'tap', gameName:'Storm Surf', gameHint:'Tap to dodge the lightning and catch the swirl gas!'},
+ {id:'saturn', name:'Saturn', emoji:'🪐', cost:40, c:'#fbbf24', rgb:'251,191,36', bg:'#1d1706', milky:false,
+  blurb:'The ringed planet that could float in water.',
+  facts:['Saturn\'s rings are made of billions of chunks of ice and rock.','Saturn is so light for its size that it would float in a giant bathtub.','Titan, Saturn\'s biggest moon, has lakes of liquid methane.'],
+  chen:'The rings of Saturn! Every chunk is ice and rock. Titan has methane lakes, so be careful where you land. Collect ring ice and titan methane.',
+  mats:[{id:'ring_ice',name:'Ring Ice',emoji:'💎',why:'Saturn\'s rings are made of billions of pieces of ice, from dust size to house size.'},
+        {id:'titan_methane',name:'Titan Methane',emoji:'🫧',why:'Titan has lakes and rivers of liquid methane, the only other place we know with liquid on the surface.'}],
+  pets:[{id:'ring_skipper',name:'Ring Skipper',emoji:'🐸',food:'Ring Ice',color:'#fcd34d',shape:'frog',why:'It hops from ice chunk to ice chunk around Saturn\'s rings.'},
+        {id:'titan_tadpole',name:'Titan Tadpole',emoji:'🐟',food:'Methane Slurp',color:'#f59e0b',shape:'tadpole',why:'Titan has liquid methane lakes, so the tadpole swims in those instead of water.'}],
+  game:'memory', gameName:'Ring Match', gameHint:'Find the matching ring pairs!'},
+ {id:'uranus', name:'Uranus', emoji:'🟦', cost:45, c:'#5eead4', rgb:'94,234,212', bg:'#06191a', milky:false,
+  blurb:'The ice giant that spins on its side.',
+  facts:['Uranus spins tipped on its side, like a ball rolling around the Sun.','Uranus looks blue-green because of methane gas in its air.','One year on Uranus takes 84 Earth years.'],
+  chen:'Uranus rolls on its side, Nathan, so don\'t get dizzy! Slush ice and teal gas are on the list. The lab is counting on you.',
+  mats:[{id:'slush_ice',name:'Slush Ice',emoji:'🧊',why:'Uranus is called an ice giant because it\'s full of icy water, methane, and ammonia.'},
+        {id:'teal_gas',name:'Teal Gas',emoji:'🫧',why:'Methane in Uranus\'s air soaks up red light, which leaves the planet blue-green.'}],
+  pets:[{id:'sideways_sloth',name:'Sideways Sloth',emoji:'🦥',food:'Slush Cubes',color:'#99f6e4',shape:'sloth',why:'Uranus is tipped on its side, so this sloth hangs sideways too.'},
+        {id:'methane_jelly',name:'Methane Jelly',emoji:'🪼',food:'Teal Puffs',color:'#2dd4bf',shape:'jelly',why:'Methane makes Uranus teal, and this jelly glows with the same color.'}],
+  game:'scramble', gameName:'Sideways Scramble', gameHint:'Unscramble the space word!'},
+ {id:'neptune', name:'Neptune', emoji:'🔵', cost:50, c:'#60a5fa', rgb:'96,165,250', bg:'#08122a', milky:false,
+  blurb:'The windiest planet, far from the Sun.',
+  facts:['Neptune has the fastest winds in the solar system, over 1,200 miles per hour.','Neptune is the farthest planet from the Sun.','Scientists think it may rain diamonds deep inside Neptune, but we haven\'t seen it yet.'],
+  chen:'Neptune\'s winds are the fastest in the whole solar system. Scientists think diamonds might rain deep inside. Frozen methane and diamond dust, please!',
+  mats:[{id:'frozen_methane',name:'Frozen Methane',emoji:'🥶',why:'Neptune is so far from the Sun that methane freezes into ice up in its clouds.'},
+        {id:'diamond_dust',name:'Diamond Dust',emoji:'💠',why:'Scientists think intense pressure inside Neptune may squeeze carbon into diamonds. This is still a theory!'}],
+  pets:[{id:'gale_glider',name:'Gale Glider',emoji:'🦅',food:'Methane Flakes',color:'#60a5fa',shape:'bird',why:'Neptune has the fastest winds in the solar system, and this glider rides them.'},
+        {id:'sparkle_ray',name:'Sparkle Ray',emoji:'🐠',food:'Diamond Dust',color:'#a5f3fc',shape:'ray',why:'Scientists think diamonds might rain inside Neptune, so this ray sparkles.'}],
+  game:'tap', gameName:'Gale Glide', gameHint:'Catch the diamond sparkles and miss the ice shards!'},
+ {id:'pluto', name:'Pluto', emoji:'🤍', cost:55, c:'#e9d5ff', rgb:'233,213,255', bg:'#150f24', milky:false,
+  blurb:'A dwarf planet with a giant heart.',
+  facts:['Pluto has a big heart-shaped plain made of nitrogen ice.','Pluto\'s moon Charon is so big that the two circle each other like dance partners.','One year on Pluto lasts 248 Earth years.'],
+  chen:'Pluto! A dwarf planet with a giant heart on its surface. This is the last planet, Nathan. Nitrogen frost and Charon rock, and the cure is ready!',
+  mats:[{id:'nitrogen_frost',name:'Nitrogen Frost',emoji:'❄️',why:'Pluto\'s heart-shaped plain is covered in frozen nitrogen.'},
+        {id:'charon_rock',name:'Charon Rock',emoji:'🌑',why:'Charon is Pluto\'s biggest moon, about half as wide as Pluto itself.'}],
+  pets:[{id:'heart_pup',name:'Heart Pup',emoji:'🐶',food:'Nitrogen Frost',color:'#f5d0fe',shape:'pup',why:'Pluto has a giant heart-shaped glacier, and this pup has a heart on its chest.'},
+        {id:'charon_cub',name:'Charon Cub',emoji:'🐻',food:'Moon Frost',color:'#c4b5fd',shape:'bear',why:'Charon and Pluto circle each other, so the cub always keeps a friend nearby.'}],
+  game:'memory', gameName:'Heart Match', gameHint:'Match the frosty heart pairs!'}
+];
+
+// After Pluto: Zorblax escapes into deep space. Five stops in our own galaxy, the Milky Way.
+const GX_MILKY = [
+ {id:'kuiper', name:'Kuiper Belt', emoji:'🧊', cost:60, c:'#bae6fd', rgb:'186,230,253', bg:'#0a1424', milky:true,
+  blurb:'A ring of icy worlds past Neptune.',
+  facts:['The Kuiper Belt is a huge ring of icy objects beyond Neptune.','Pluto is one of the many dwarf planets that live there.','A space probe visited an object there named Arrokoth, which looks like two snowballs stuck together.'],
+  chen:'Zorblax slipped past Pluto into the Kuiper Belt. Follow his trail, Nathan! Comet ice might lead us to him.',
+  mats:[{id:'comet_ice',name:'Comet Ice',emoji:'☄️',why:'Comets are dirty snowballs, and many come from the Kuiper Belt.'},
+        {id:'dark_dust',name:'Dark Dust',emoji:'🌑',why:'The Kuiper Belt\'s icy bodies are coated with dark dust-like material.'}],
+  pets:[{id:'comet_pup',name:'Comet Pup',emoji:'🐕',food:'Comet Crumbs',color:'#bae6fd',shape:'pup',why:'Many comets start their long trips from the Kuiper Belt.'}],
+  game:'tap', gameName:'Comet Catch', gameHint:'Catch the comets!'},
+ {id:'orion', name:'Orion Nebula', emoji:'🌫️', cost:60, c:'#f0abfc', rgb:'240,171,252', bg:'#190a24', milky:true,
+  blurb:'A glowing cloud where new stars are born.',
+  facts:['The Orion Nebula is a cloud of gas where new stars are being born.','You can see it without a telescope as a fuzzy spot below Orion\'s belt.','It is about 1,300 light-years away.'],
+  chen:'Zorblax is hiding in the Orion Nebula. The glow here helps us track his ship. Gather glow gas and baby-star dust.',
+  mats:[{id:'glow_gas',name:'Glow Gas',emoji:'✨',why:'Hot new stars make the gas in the Orion Nebula glow.'},
+        {id:'babystar_dust',name:'Baby-Star Dust',emoji:'⭐',why:'New stars form when clouds of gas and dust squeeze together.'}],
+  pets:[{id:'nursery_moth',name:'Nursery Moth',emoji:'🦋',food:'Glow Nectar',color:'#f0abfc',shape:'moth',why:'The Orion Nebula is a star nursery where new stars are born.'}],
+  game:'memory', gameName:'Star Match', gameHint:'Match the glowing stars!'},
+ {id:'crab', name:'Crab Nebula', emoji:'🦀', cost:60, c:'#fdba74', rgb:'253,186,116', bg:'#1d0f06', milky:true,
+  blurb:'What is left of a star that exploded.',
+  facts:['The Crab Nebula is what is left of a star that exploded.','People on Earth saw that explosion in the year 1054.','A tiny spinning star inside it flashes about 30 times a second.'],
+  chen:'The Crab Nebula is the glowing leftover of an exploded star. Zorblax\'s trail runs right through it. Collect supernova ash.',
+  mats:[{id:'supernova_ash',name:'Supernova Ash',emoji:'🔥',why:'The Crab Nebula is the cloud of gas thrown out when a star exploded.'},
+        {id:'pulsar_glitter',name:'Pulsar Glitter',emoji:'💫',why:'A pulsar is a tiny spinning star that sends out flashes of light.'}],
+  pets:[{id:'pulsar_crab',name:'Pulsar Crab',emoji:'🦀',food:'Ash Snaps',color:'#fb923c',shape:'crab',why:'It is named after the Crab Nebula, and it flashes like the pulsar inside.'}],
+  game:'scramble', gameName:'Nebula Code', gameHint:'Unscramble the space word!'},
+ {id:'eagle', name:'Eagle Nebula', emoji:'🦅', cost:60, c:'#86efac', rgb:'134,239,172', bg:'#06190f', milky:true,
+  blurb:'Home of the famous Pillars of Creation.',
+  facts:['The Eagle Nebula holds the Pillars of Creation, towers of gas and dust.','The tallest pillar is about 4 to 5 light-years tall. Light needs years to travel up it.','New stars are forming inside those pillars right now.'],
+  chen:'We\'re close, Nathan! The Pillars of Creation hide Zorblax\'s ship. Grab pillar gas and newborn-star dust.',
+  mats:[{id:'pillar_gas',name:'Pillar Gas',emoji:'🏛️',why:'The pillars are giant columns of cool gas and dust.'},
+        {id:'newborn_dust',name:'Newborn-Star Dust',emoji:'🌟',why:'Stars are forming inside the tips of the pillars.'}],
+  pets:[{id:'pillar_hawk',name:'Pillar Hawk',emoji:'🦅',food:'Pillar Puffs',color:'#4ade80',shape:'bird',why:'The Eagle Nebula is named for its shape, and the hawk nests in the pillars.'}],
+  game:'tap', gameName:'Pillar Dash', gameHint:'Catch the glowing gas!'},
+ {id:'sgra', name:'Sagittarius A*', emoji:'🕳️', cost:60, c:'#c084fc', rgb:'192,132,252', bg:'#0d0518', milky:true,
+  blurb:'The giant black hole at the center of the Milky Way.',
+  facts:['Sagittarius A* is a black hole at the center of our galaxy.','It is about 4 million times heavier than our Sun.','It is about 26,000 light-years from Earth.'],
+  chen:'This is the center of the galaxy, Nathan. Zorblax is just ahead. Don\'t get too close to the black hole!',
+  mats:[{id:'accretion_dust',name:'Accretion Dust',emoji:'🌀',why:'Gas and dust spiral toward a black hole before they fall in.'},
+        {id:'starlight_echo',name:'Starlight Echo',emoji:'🔆',why:'Stars orbit the black hole at the center of the Milky Way at incredible speeds.'}],
+  pets:[{id:'gravity_kitten',name:'Gravity Kitten',emoji:'🐈‍⬛',food:'Orbit Crumbs',color:'#a78bfa',shape:'kitten',why:'Black holes pull on everything nearby, and this kitten loves to circle close.'}],
+  game:'memory', gameName:'Orbit Match', gameHint:'Match the orbiting stars!'}
+];
+const GX_ALL = GX_ROUTE.concat(GX_MILKY);
+
+// Story text. Blair reviews this before launch.
+const GX_STORY = {
+  intro:["Nathan. We need you.","I'm Director Chen of the Global Space Defense Agency. Zorblax has released the Galactic Sneezing Plague on Earth. Everyone is sneezing, and hats are flying everywhere.","We looked at every space warrior we have. You are the smartest one. We know you've been exploring the ocean, but we need you in space.","Fly to the planets and collect rare materials. Bring them to our lab and we will make the cure.","Orcalus has his spacesuit on and the ship is fueled. Are you ready?"],
+  cure:"Nathan, the lab has everything it needs. THE CURE IS READY! Earth is saved, and the sneezing has stopped!",
+  escape:"But wait... Zorblax has escaped into deep space! He is running through the Milky Way. We have to chase him. Are you in?",
+  finale:"You did it! Zorblax is stuck in the black hole's pull and can't hurt anyone again. Earth is safe, and the whole galaxy knows your name. The next adventure is coming at spring break..."
+};
+
+// Mystery planet questions
+const GX_MYSTERY = {
+  types:[{id:'rocky',label:'Rocky',emoji:'🪨',color:'#a8a29e'},{id:'gas',label:'Gas giant',emoji:'🌪️',color:'#fb923c'},{id:'ice',label:'Icy',emoji:'🧊',color:'#7dd3fc'},{id:'water',label:'Ocean world',emoji:'🌊',color:'#38bdf8'},{id:'jungle',label:'Jungle',emoji:'🌴',color:'#4ade80'},{id:'lava',label:'Lava',emoji:'🌋',color:'#f87171'}],
+  moons:[0,1,2,3,5,10],
+  minerals:['Glowing crystal','Purple metal','Candy rock','Rainbow ice','Star-metal','Singing stone'],
+  grows:['Giant mushrooms','Glowing vines','Floating trees','Crystal flowers','Nothing, it is bare','Tall grass in every color'],
+  rains:['Water','Glitter','Slime','Sparkling ice','Lava drops','Rainbow drops']
+};
+
+// Daily Space Facts (rotates by day)
+const GX_FACTS = [
+ {t:"A day on Venus is longer than a year on Venus!",s:"🟡 Venus"},
+ {t:"The Sun is so big that about 1.3 million Earths could fit inside it.",s:"☀️ The Sun"},
+ {t:"Footprints on the Moon can last millions of years because there is no wind.",s:"🌙 Moon"},
+ {t:"Saturn is so light for its size that it would float in a giant bathtub.",s:"🪐 Saturn"},
+ {t:"Neptune's winds blow over 1,200 miles per hour.",s:"🔵 Neptune"},
+ {t:"Mars has the tallest volcano we know of, Olympus Mons, three times taller than Mount Everest.",s:"🔴 Mars"},
+ {t:"Light from the Sun takes about 8 minutes to reach Earth.",s:"☀️ The Sun"},
+ {t:"A teaspoon of a neutron star would weigh billions of tons.",s:"💫 Neutron Star"},
+ {t:"Jupiter's Great Red Spot is a storm bigger than Earth.",s:"🌀 Jupiter"},
+ {t:"Mercury has no air, so its sky is always black, even in the daytime.",s:"⚫ Mercury"},
+ {t:"Uranus rolls around the Sun tipped on its side.",s:"🟦 Uranus"},
+ {t:"Pluto has a giant heart-shaped plain made of frozen nitrogen.",s:"🤍 Pluto"},
+ {t:"There are more stars in the universe than grains of sand on all of Earth's beaches.",s:"🌌 Universe"},
+ {t:"The International Space Station circles Earth about every 90 minutes.",s:"🛰️ ISS"},
+ {t:"Astronauts grow up to two inches taller in space because their spines stretch.",s:"🧑‍🚀 Astronauts"},
+ {t:"The Moon is slowly drifting away from Earth, about 1.5 inches every year.",s:"🌙 Moon"},
+ {t:"Space is completely silent because there is no air for sound to travel through.",s:"🌌 Space"},
+ {t:"A year on Mercury is only 88 Earth days.",s:"⚫ Mercury"},
+ {t:"Saturn's rings are made of billions of pieces of ice and rock.",s:"🪐 Saturn"},
+ {t:"Europa, a moon of Jupiter, hides a giant ocean under its ice.",s:"🧊 Europa"},
+ {t:"Titan, a moon of Saturn, has lakes of liquid methane.",s:"🟠 Titan"},
+ {t:"The Milky Way galaxy holds hundreds of billions of stars.",s:"🌌 Milky Way"},
+ {t:"Our Sun is a star, and it is about 4.6 billion years old.",s:"☀️ The Sun"},
+ {t:"A black hole's pull is so strong that even light can't escape it.",s:"🕳️ Black Hole"},
+ {t:"Venus is the hottest planet, hotter than Mercury, because its thick air traps heat.",s:"🟡 Venus"},
+ {t:"On Mars, the sunset looks blue.",s:"🔴 Mars"},
+ {t:"The first animals sent to space were fruit flies, launched in 1947.",s:"🪰 Space History"},
+ {t:"Neil Armstrong and Buzz Aldrin landed on the Moon in 1969.",s:"🌙 Apollo 11"},
+ {t:"Astronauts on the space station see about 16 sunrises and sunsets every day.",s:"🛰️ ISS"},
+ {t:"Jupiter has more than 90 moons.",s:"🌀 Jupiter"},
+ {t:"A planet is called a dwarf planet when it hasn't cleared its path around the Sun. Pluto is one!",s:"🤍 Pluto"},
+ {t:"The Sun makes up about 99.8 percent of all the mass in our solar system.",s:"☀️ The Sun"},
+ {t:"One day on Jupiter is only about 10 hours long.",s:"🌀 Jupiter"},
+ {t:"Comets have tails that always point away from the Sun.",s:"☄️ Comets"},
+ {t:"The Moon causes the ocean tides here on Earth.",s:"🌙 Moon"},
+ {t:"It takes the Moon about 27 days to circle Earth once.",s:"🌙 Moon"},
+ {t:"Mars has two tiny moons named Phobos and Deimos.",s:"🔴 Mars"},
+ {t:"Mercury has ice hiding in craters at its poles, even though it is the closest planet to the Sun.",s:"⚫ Mercury"},
+ {t:"Saturn has more than 140 known moons.",s:"🪐 Saturn"},
+ {t:"A light-year is how far light travels in one year, about 6 trillion miles.",s:"🌌 Space"},
+ {t:"The Hubble Space Telescope has been taking pictures of space since 1990.",s:"🔭 Hubble"},
+ {t:"The Andromeda galaxy is our nearest big galaxy neighbor, about 2.5 million light-years away.",s:"🌌 Andromeda"},
+ {t:"Earth is the only planet we know of with liquid water on its surface.",s:"🌍 Earth"},
+ {t:"The Sun's surface is about 10,000°F.",s:"☀️ The Sun"},
+ {t:"A full day-night cycle on the Moon lasts about 29.5 Earth days.",s:"🌙 Moon"},
+ {t:"Voyager 1 is the farthest human-made object, and it has left our solar system.",s:"🛰️ Voyager 1"},
+ {t:"Neptune takes about 165 Earth years to orbit the Sun once.",s:"🔵 Neptune"},
+ {t:"Astronauts have to exercise about two hours a day in space to keep their muscles strong.",s:"🧑‍🚀 Astronauts"},
+ {t:"Stars twinkle because their light bends as it passes through Earth's air.",s:"✨ Stars"},
+ {t:"The Orion Nebula is a place where new stars are being born.",s:"🌫️ Orion Nebula"},
+ {t:"Pluto was discovered in 1930 by Clyde Tombaugh.",s:"🤍 Pluto"},
+ {t:"The Great Wall of China cannot be easily seen from space, even though people often say it can.",s:"🌍 Earth"},
+ {t:"Spacecraft Parker Solar Probe has flown closer to the Sun than any other spacecraft.",s:"☀️ Parker Probe"},
+ {t:"A spacesuit has about 14 layers to keep an astronaut safe.",s:"🧑‍🚀 Spacesuit"},
+ {t:"Sunlight takes more than 4 hours to reach Neptune.",s:"🔵 Neptune"},
+ {t:"A star's color tells us how hot it is. Blue stars are hotter than red ones.",s:"✨ Stars"},
+ {t:"The tallest known mountain in our solar system is the Olympus Mons volcano on Mars.",s:"🔴 Mars"},
+ {t:"Earth is the only planet not named after a god or goddess from old myths.",s:"🌍 Earth"},
+ {t:"Pluto and its moon Charon are tidally locked, so each always shows the same face to the other.",s:"🤍 Pluto"}
+];
+
+// Daily Spanish Space Word (es, en, a sentence to say)
+const GX_WORDS = [
+ {es:'la luna',en:'the moon',ex:'La luna brilla de noche.'},
+ {es:'el sol',en:'the sun',ex:'El sol es una estrella.'},
+ {es:'la estrella',en:'the star',ex:'La estrella brilla mucho.'},
+ {es:'el planeta',en:'the planet',ex:'Marte es un planeta rojo.'},
+ {es:'el cohete',en:'the rocket',ex:'El cohete sube al cielo.'},
+ {es:'el astronauta',en:'the astronaut',ex:'El astronauta camina en la luna.'},
+ {es:'la nave espacial',en:'the spaceship',ex:'La nave espacial vuela rápido.'},
+ {es:'el espacio',en:'space',ex:'El espacio es enorme.'},
+ {es:'la galaxia',en:'the galaxy',ex:'Vivimos en la Vía Láctea.'},
+ {es:'el cometa',en:'the comet',ex:'El cometa tiene una cola larga.'},
+ {es:'el asteroide',en:'the asteroid',ex:'El asteroide es de roca.'},
+ {es:'la órbita',en:'the orbit',ex:'La Tierra tiene una órbita alrededor del sol.'},
+ {es:'la gravedad',en:'gravity',ex:'La gravedad nos mantiene en el suelo.'},
+ {es:'el telescopio',en:'the telescope',ex:'Miro las estrellas con un telescopio.'},
+ {es:'el cielo',en:'the sky',ex:'El cielo está lleno de estrellas.'},
+ {es:'la Tierra',en:'Earth',ex:'La Tierra es nuestro hogar.'},
+ {es:'Marte',en:'Mars',ex:'Marte es el planeta rojo.'},
+ {es:'Júpiter',en:'Jupiter',ex:'Júpiter es el planeta más grande.'},
+ {es:'Saturno',en:'Saturn',ex:'Saturno tiene anillos.'},
+ {es:'el anillo',en:'the ring',ex:'Los anillos de Saturno son de hielo.'},
+ {es:'la luz',en:'the light',ex:'La luz del sol viaja muy rápido.'},
+ {es:'oscuro',en:'dark',ex:'El espacio es oscuro.'},
+ {es:'brillante',en:'bright',ex:'La luna está brillante.'},
+ {es:'lejos',en:'far',ex:'Plutón está muy lejos.'},
+ {es:'cerca',en:'near',ex:'La luna está cerca de la Tierra.'},
+ {es:'volar',en:'to fly',ex:'Quiero volar al espacio.'},
+ {es:'explorar',en:'to explore',ex:'Vamos a explorar un planeta.'},
+ {es:'descubrir',en:'to discover',ex:'Quiero descubrir un planeta nuevo.'},
+ {es:'el agujero negro',en:'the black hole',ex:'El agujero negro es muy fuerte.'},
+ {es:'el traje espacial',en:'the spacesuit',ex:'El astronauta lleva un traje espacial.'},
+ {es:'la misión',en:'the mission',ex:'Mi misión es salvar la Tierra.'},
+ {es:'el hielo',en:'the ice',ex:'Hay hielo en Mercurio.'},
+ {es:'el volcán',en:'the volcano',ex:'Marte tiene un volcán enorme.'},
+ {es:'la tormenta',en:'the storm',ex:'Júpiter tiene una tormenta grande.'},
+ {es:'el viento',en:'the wind',ex:'Neptuno tiene mucho viento.'},
+ {es:'el cráter',en:'the crater',ex:'La luna tiene muchos cráteres.'},
+ {es:'el universo',en:'the universe',ex:'El universo es muy grande.'},
+ {es:'la nebulosa',en:'the nebula',ex:'La nebulosa brilla de colores.'},
+ {es:'la energía',en:'the energy',ex:'La nave necesita energía.'},
+ {es:'el combustible',en:'the fuel',ex:'Necesitamos más combustible.'},
+ {es:'aterrizar',en:'to land',ex:'La nave va a aterrizar.'},
+ {es:'despegar',en:'to take off',ex:'El cohete va a despegar.'},
+ {es:'la cuenta regresiva',en:'the countdown',ex:'Diez, nueve, ocho... la cuenta regresiva.'},
+ {es:'el científico',en:'the scientist',ex:'El científico busca la cura.'},
+ {es:'la cura',en:'the cure',ex:'Necesitamos la cura.'},
+ {es:'el valiente',en:'the brave one',ex:'Nathan es muy valiente.'}
+];
+
+// Orcalus daily messages (space version)
+const GX_ORCALUS = [
+ "Good morning, Space Warrior! My suit is polished and ready. Let's go! 🚀",
+ "Did you know the Moon has moonquakes? Don't worry, I'll hold on to the ship. 🌙",
+ "I practiced zero-gravity flips today. Orcas are very good at them. 🐋",
+ "Stars twinkle because their light bends in Earth's air. Up here, they stay steady. ✨",
+ "Director Chen says you are her best warrior. I agree. 🫡",
+ "I found a shiny space rock for you. I'll keep it safe until you get here. 🪨",
+ "My spacesuit has a little fin hole. It's very stylish. 🐋",
+ "Fuel's looking good. Let's earn some more today! ⚡",
+ "Someday I want to see Saturn's rings up close. Maybe we can go together. 🪐",
+ "Every star you earn lights up the ship. It's getting really bright in here! ⭐",
+ "I said hi to a comet today. It didn't say anything back. Very rude. ☄️",
+ "Take a deep breath, Space Warrior. You've got this. 💜",
+ "Space is quiet because there's no air for sound to travel. I'll be your sound. 🔊",
+ "Splash says hi from the pod! He misses you. 🌊",
+ "Did you mine today? The lab needs those samples! 🧪",
+ "I'm learning Spanish space words too. Cohete! Estrella! Luna! 🇪🇸",
+ "A little work every day adds up to something huge. Just like a galaxy. 🌌",
+ "Your crew is waiting. Let's make today a great mission! 🧑‍🚀",
+ "I can see the whole galaxy from up here, and you're my favorite part. 🫶",
+ "Today's mission: do your best and have fun. That's the whole plan. 🎯"
+];
+
+// ═══════════════════════════════════════════════════════════
+// GALAXY HQ — SVG art drawn in code
+// Orcalus in a spacesuit, alien pets (one function per body shape), planets, ship
+// ═══════════════════════════════════════════════════════════
+function gxShade(hex,amt){ // amt -1..1 (negative darkens)
+  var h=hex.replace('#','');if(h.length===3)h=h.split('').map(function(c){return c+c;}).join('');
+  var n=[0,2,4].map(function(i){return parseInt(h.substr(i,2),16);});
+  n=n.map(function(v){return Math.max(0,Math.min(255,Math.round(amt<0?v*(1+amt):v+(255-v)*amt)));});
+  return '#'+n.map(function(v){return ('0'+v.toString(16)).slice(-2);}).join('');
+}
+function gxEyes(x1,y1,x2,y2,r){
+  r=r||3.2;
+  return '<circle cx="'+x1+'" cy="'+y1+'" r="'+r+'" fill="#1b1340"/><circle cx="'+x2+'" cy="'+y2+'" r="'+r+'" fill="#1b1340"/>'
+    +'<circle cx="'+(x1+r*.35)+'" cy="'+(y1-r*.35)+'" r="'+(r*.35)+'" fill="#fff"/><circle cx="'+(x2+r*.35)+'" cy="'+(y2-r*.35)+'" r="'+(r*.35)+'" fill="#fff"/>';
+}
+function gxCheeks(x1,x2,y){return '<circle cx="'+x1+'" cy="'+y+'" r="3" fill="#f9a8d4" opacity=".55"/><circle cx="'+x2+'" cy="'+y+'" r="3" fill="#f9a8d4" opacity=".55"/>';}
+function gxSmile(x,y,w){w=w||5;return '<path d="M'+(x-w)+','+y+' Q'+x+','+(y+4)+' '+(x+w)+','+y+'" stroke="#1b1340" stroke-width="1.4" fill="none" stroke-linecap="round"/>';}
+
+// Each body returns inner SVG for a 64x64 box. c = main colour, d = darker, l = lighter
+var GX_BODIES = {
+ bunny:function(c,d,l){return '<ellipse cx="22" cy="14" rx="5" ry="13" fill="'+c+'"/><ellipse cx="42" cy="14" rx="5" ry="13" fill="'+c+'"/><ellipse cx="22" cy="15" rx="2.4" ry="9" fill="#f9a8d4"/><ellipse cx="42" cy="15" rx="2.4" ry="9" fill="#f9a8d4"/>'
+   +'<ellipse cx="32" cy="42" rx="19" ry="17" fill="'+c+'"/><ellipse cx="32" cy="46" rx="11" ry="9" fill="'+l+'"/><circle cx="32" cy="29" r="14" fill="'+c+'"/><circle cx="50" cy="48" r="5" fill="'+l+'"/>'+gxEyes(26,28,38,28)+'<ellipse cx="32" cy="33" rx="2" ry="1.4" fill="#f472b6"/>'+gxSmile(32,34,3)+gxCheeks(22,42,33);},
+ fox:function(c,d,l){return '<path d="M16,6 L26,22 L12,24 Z" fill="'+c+'"/><path d="M48,6 L38,22 L52,24 Z" fill="'+c+'"/><path d="M18,10 L24,20 L16,21 Z" fill="'+d+'"/><path d="M46,10 L40,20 L48,21 Z" fill="'+d+'"/>'
+   +'<path d="M54,38 Q64,44 58,58 Q50,52 50,46 Z" fill="'+c+'"/><path d="M58,58 Q52,56 52,52 Q58,52 60,48 Q62,54 58,58 Z" fill="#fff"/><ellipse cx="32" cy="46" rx="18" ry="14" fill="'+c+'"/><ellipse cx="32" cy="50" rx="9" ry="8" fill="#fff"/>'
+   +'<ellipse cx="32" cy="29" rx="17" ry="14" fill="'+c+'"/><path d="M20,32 Q32,48 44,32 Q32,38 20,32 Z" fill="#fff"/>'+gxEyes(25,27,39,27)+'<ellipse cx="32" cy="34" rx="2.2" ry="1.6" fill="#1b1340"/>'+gxCheeks(21,43,32);},
+ crab:function(c,d,l){return '<circle cx="10" cy="22" r="7" fill="'+c+'"/><circle cx="54" cy="22" r="7" fill="'+c+'"/><path d="M6,18 L10,12 L14,18 Z" fill="'+d+'"/><path d="M50,18 L54,12 L58,18 Z" fill="'+d+'"/>'
+   +'<path d="M16,50 L8,58 M24,52 L20,62 M40,52 L44,62 M48,50 L56,58" stroke="'+d+'" stroke-width="3" stroke-linecap="round"/><path d="M14,28 L22,36 M50,28 L42,36" stroke="'+d+'" stroke-width="3" stroke-linecap="round"/>'
+   +'<ellipse cx="32" cy="40" rx="20" ry="14" fill="'+c+'"/><ellipse cx="32" cy="43" rx="12" ry="8" fill="'+l+'"/><line x1="24" y1="24" x2="24" y2="30" stroke="'+d+'" stroke-width="2.5"/><line x1="40" y1="24" x2="40" y2="30" stroke="'+d+'" stroke-width="2.5"/><circle cx="24" cy="22" r="4.5" fill="#fff"/><circle cx="40" cy="22" r="4.5" fill="#fff"/><circle cx="24.5" cy="22.5" r="2.2" fill="#1b1340"/><circle cx="40.5" cy="22.5" r="2.2" fill="#1b1340"/>'+gxSmile(32,42,4)+gxCheeks(21,43,40);},
+ armadillo:function(c,d,l){return '<path d="M8,40 Q4,52 14,52" stroke="'+d+'" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="38" rx="22" ry="16" fill="'+d+'"/><path d="M14,38 Q32,18 50,38" fill="'+c+'"/><path d="M20,34 L22,42 M28,30 L29,42 M36,30 L36,42 M44,34 L42,42" stroke="'+d+'" stroke-width="1.8"/>'
+   +'<ellipse cx="50" cy="42" rx="11" ry="9" fill="'+l+'"/><path d="M44,32 L48,24 L52,34 Z" fill="'+l+'"/><path d="M52,31 L57,25 L58,35 Z" fill="'+l+'"/>'+gxEyes(52,40,57,41,2.6)+'<circle cx="60" cy="46" r="2" fill="#1b1340"/><rect x="18" y="50" width="6" height="8" rx="3" fill="'+d+'"/><rect x="38" y="50" width="6" height="8" rx="3" fill="'+d+'"/>';},
+ cloud:function(c,d,l){return '<circle cx="20" cy="36" r="13" fill="'+c+'"/><circle cx="34" cy="28" r="15" fill="'+c+'"/><circle cx="46" cy="38" r="12" fill="'+c+'"/><rect x="14" y="36" width="38" height="14" rx="7" fill="'+c+'"/><ellipse cx="32" cy="46" rx="18" ry="5" fill="'+l+'" opacity=".6"/>'
+   +'<path d="M24,52 Q22,60 26,58 M32,52 Q31,60 35,58 M40,52 Q39,60 43,58" stroke="'+d+'" stroke-width="2" fill="none" stroke-linecap="round"/>'+gxEyes(26,36,40,36)+gxSmile(33,42,4)+gxCheeks(21,45,41);},
+ gecko:function(c,d,l){return '<path d="M52,44 Q62,46 58,58 Q54,52 46,50 Z" fill="'+c+'"/><ellipse cx="30" cy="44" rx="20" ry="11" fill="'+c+'"/><ellipse cx="30" cy="47" rx="12" ry="6" fill="'+l+'"/><path d="M14,52 L8,58 M26,54 L24,62 M40,54 L44,62" stroke="'+d+'" stroke-width="3.2" stroke-linecap="round"/><circle cx="9" cy="58" r="2.4" fill="'+d+'"/><circle cx="24" cy="62" r="2.4" fill="'+d+'"/><circle cx="44" cy="62" r="2.4" fill="'+d+'"/>'
+   +'<ellipse cx="18" cy="30" rx="14" ry="12" fill="'+c+'"/><circle cx="11" cy="22" r="4.5" fill="'+l+'"/><circle cx="25" cy="22" r="4.5" fill="'+l+'"/>'+gxEyes(11,22,25,22,2.4)+'<circle cx="38" cy="40" r="2" fill="'+d+'"/><circle cx="30" cy="38" r="2" fill="'+d+'"/><circle cx="22" cy="42" r="2" fill="'+d+'"/>'+gxSmile(18,33,4);},
+ mole:function(c,d,l){return '<ellipse cx="32" cy="44" rx="20" ry="16" fill="'+c+'"/><ellipse cx="32" cy="48" rx="11" ry="9" fill="'+l+'"/><circle cx="32" cy="28" r="14" fill="'+c+'"/><circle cx="19" cy="17" r="5" fill="'+c+'"/><circle cx="45" cy="17" r="5" fill="'+c+'"/><ellipse cx="32" cy="33" rx="6.5" ry="5" fill="#f9a8d4"/><circle cx="29.5" cy="33" r="1.1" fill="#1b1340"/><circle cx="34.5" cy="33" r="1.1" fill="#1b1340"/>'
+   +'<circle cx="25" cy="25" r="2.2" fill="#1b1340"/><circle cx="39" cy="25" r="2.2" fill="#1b1340"/><circle cx="25.7" cy="24.3" r=".8" fill="#fff"/><circle cx="39.7" cy="24.3" r=".8" fill="#fff"/><path d="M12,50 L6,56 M12,52 L8,58 M14,54 L12,60" stroke="'+d+'" stroke-width="2.6" stroke-linecap="round"/><path d="M52,50 L58,56 M52,52 L56,58 M50,54 L52,60" stroke="'+d+'" stroke-width="2.6" stroke-linecap="round"/>';},
+ surfer:function(c,d,l){return '<path d="M4,52 Q32,60 60,52 L56,58 Q32,66 8,58 Z" fill="'+d+'"/><path d="M8,50 Q32,42 56,50 Q32,56 8,50 Z" fill="'+l+'"/><path d="M10,56 Q18,50 26,56 T42,56" stroke="#fff" stroke-width="1.8" fill="none" opacity=".7"/>'
+   +'<ellipse cx="32" cy="34" rx="14" ry="14" fill="'+c+'"/><ellipse cx="32" cy="38" rx="8" ry="8" fill="'+l+'"/><path d="M18,32 Q10,24 8,30" stroke="'+c+'" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M46,32 Q54,24 56,30" stroke="'+c+'" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M20,14 L26,24 L32,10 L38,24 L44,14 L42,26 L22,26 Z" fill="'+d+'"/>'+gxEyes(26,32,38,32)+gxSmile(32,38,3.5)+gxCheeks(22,42,37);},
+ eel:function(c,d,l){return '<path d="M8,44 Q18,20 30,38 T52,26 Q58,24 58,32" stroke="'+c+'" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M8,44 Q18,20 30,38 T52,26" stroke="'+l+'" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/><path d="M6,48 L2,54 M10,50 L8,58" stroke="'+d+'" stroke-width="3" stroke-linecap="round"/>'
+   +'<circle cx="54" cy="29" r="9" fill="'+c+'"/><circle cx="52" cy="26" r="2.8" fill="#fff"/><circle cx="52.6" cy="26.4" r="1.5" fill="#1b1340"/><path d="M52,34 Q56,36 60,33" stroke="#1b1340" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="20" cy="30" r="1.6" fill="'+d+'"/><circle cx="36" cy="34" r="1.6" fill="'+d+'"/><circle cx="46" cy="32" r="1.6" fill="'+d+'"/>';},
+ frog:function(c,d,l){return '<ellipse cx="32" cy="44" rx="22" ry="14" fill="'+c+'"/><ellipse cx="32" cy="48" rx="13" ry="8" fill="'+l+'"/><path d="M8,52 Q4,58 12,58 L18,54 Z" fill="'+c+'"/><path d="M56,52 Q60,58 52,58 L46,54 Z" fill="'+c+'"/><circle cx="21" cy="28" r="9" fill="'+c+'"/><circle cx="43" cy="28" r="9" fill="'+c+'"/><circle cx="21" cy="28" r="5.5" fill="#fff"/><circle cx="43" cy="28" r="5.5" fill="#fff"/><circle cx="22" cy="28.5" r="3" fill="#1b1340"/><circle cx="44" cy="28.5" r="3" fill="#1b1340"/>'
+   +'<path d="M18,40 Q32,50 46,40" stroke="#1b1340" stroke-width="1.8" fill="none" stroke-linecap="round"/>'+gxCheeks(14,50,44)+'<circle cx="24" cy="50" r="1.6" fill="'+d+'"/><circle cx="40" cy="50" r="1.6" fill="'+d+'"/>';},
+ tadpole:function(c,d,l){return '<path d="M40,34 Q56,24 62,38 Q54,40 44,42 Z" fill="'+c+'"/><circle cx="24" cy="34" r="19" fill="'+c+'"/><ellipse cx="24" cy="42" rx="12" ry="8" fill="'+l+'"/>'+gxEyes(17,30,31,30,3.6)+gxSmile(24,40,4)+gxCheeks(11,37,38)+'<path d="M2,24 Q6,18 10,22 M38,22 Q42,18 46,24" stroke="'+d+'" stroke-width="0" fill="none"/><circle cx="52" cy="34" r="1.6" fill="'+d+'"/>';},
+ sloth:function(c,d,l){return '<path d="M14,8 L50,8" stroke="'+d+'" stroke-width="3" stroke-linecap="round"/><path d="M18,8 L20,24 M46,8 L44,24" stroke="'+d+'" stroke-width="4" stroke-linecap="round"/><ellipse cx="32" cy="44" rx="18" ry="14" fill="'+c+'"/><ellipse cx="32" cy="48" rx="10" ry="8" fill="'+l+'"/><circle cx="32" cy="28" r="15" fill="'+l+'"/><ellipse cx="24" cy="28" rx="6" ry="5.5" fill="'+d+'" transform="rotate(-20 24 28)"/><ellipse cx="40" cy="28" rx="6" ry="5.5" fill="'+d+'" transform="rotate(20 40 28)"/>'
+   +'<circle cx="24" cy="28" r="2.4" fill="#1b1340"/><circle cx="40" cy="28" r="2.4" fill="#1b1340"/><circle cx="24.7" cy="27.3" r=".8" fill="#fff"/><circle cx="40.7" cy="27.3" r=".8" fill="#fff"/><ellipse cx="32" cy="33" rx="2" ry="1.5" fill="#1b1340"/>'+gxSmile(32,36,4)+'<path d="M14,52 L10,60 M20,54 L18,62 M44,54 L46,62 M50,52 L54,60" stroke="'+d+'" stroke-width="3" stroke-linecap="round"/>';},
+ jelly:function(c,d,l){return '<path d="M12,34 Q12,8 32,8 Q52,8 52,34 Z" fill="'+c+'" opacity=".92"/><path d="M18,28 Q20,16 30,14" stroke="'+l+'" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/>'
+   +'<path d="M16,34 Q14,46 18,56 M24,34 Q22,48 26,60 M32,34 Q32,48 32,62 M40,34 Q42,48 38,60 M48,34 Q50,46 46,56" stroke="'+c+'" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"/>'+gxEyes(24,26,40,26,3)+gxSmile(32,32,4)+gxCheeks(18,46,31)+'<circle cx="26" cy="16" r="1.4" fill="'+l+'"/><circle cx="38" cy="14" r="1.2" fill="'+l+'"/>';},
+ bird:function(c,d,l){return '<path d="M8,30 Q2,18 12,16 Q14,28 24,32 Z" fill="'+d+'"/><path d="M56,30 Q62,18 52,16 Q50,28 40,32 Z" fill="'+d+'"/><path d="M26,52 L22,60 M38,52 L42,60" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/><ellipse cx="32" cy="42" rx="14" ry="16" fill="'+c+'"/><ellipse cx="32" cy="46" rx="8" ry="10" fill="'+l+'"/><circle cx="32" cy="24" r="12" fill="'+c+'"/><path d="M28,26 L36,26 L32,34 Z" fill="#fbbf24"/><path d="M22,14 L26,8 L28,16 M42,14 L38,8 L36,16" stroke="'+d+'" stroke-width="3" fill="none" stroke-linecap="round"/>'+gxEyes(26,22,38,22,3)+gxCheeks(21,43,28);},
+ ray:function(c,d,l){return '<path d="M32,4 Q58,18 62,34 Q46,34 32,50 Q18,34 2,34 Q6,18 32,4 Z" fill="'+c+'"/><path d="M32,12 Q48,22 52,32 Q42,32 32,42 Q22,32 12,32 Q16,22 32,12 Z" fill="'+l+'" opacity=".6"/><path d="M32,50 Q30,58 34,62" stroke="'+d+'" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+   +gxEyes(25,28,39,28,3)+gxSmile(32,36,3.5)+gxCheeks(20,44,34)+'<path d="M32,6 L33.2,9 L36,9.4 L34,11.4 L34.5,14.2 L32,12.8 L29.5,14.2 L30,11.4 L28,9.4 L30.8,9 Z" fill="#fff" opacity=".9"/>';},
+ pup:function(c,d,l){return '<path d="M12,10 Q4,20 10,32 L22,24 Z" fill="'+d+'"/><path d="M52,10 Q60,20 54,32 L42,24 Z" fill="'+d+'"/><path d="M52,46 Q62,42 60,54" stroke="'+c+'" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="32" cy="46" rx="17" ry="14" fill="'+c+'"/><ellipse cx="32" cy="50" rx="9" ry="8" fill="'+l+'"/><circle cx="32" cy="29" r="15" fill="'+c+'"/><ellipse cx="32" cy="35" rx="8" ry="6" fill="'+l+'"/>'
+   +gxEyes(25,27,39,27)+'<ellipse cx="32" cy="32.5" rx="2.6" ry="2" fill="#1b1340"/>'+gxSmile(32,36,3.4)+'<path d="M32,43 c-3,-3 -6,0 -3,3 l3,3 l3,-3 c3,-3 0,-6 -3,-3 z" fill="#f472b6"/>'+gxCheeks(20,44,33);},
+ bear:function(c,d,l){return '<circle cx="18" cy="16" r="7" fill="'+c+'"/><circle cx="46" cy="16" r="7" fill="'+c+'"/><circle cx="18" cy="16" r="3.4" fill="'+l+'"/><circle cx="46" cy="16" r="3.4" fill="'+l+'"/><ellipse cx="32" cy="46" rx="19" ry="15" fill="'+c+'"/><ellipse cx="32" cy="50" rx="10" ry="8" fill="'+l+'"/><circle cx="32" cy="29" r="15" fill="'+c+'"/><ellipse cx="32" cy="35" rx="8" ry="6" fill="'+l+'"/>'
+   +gxEyes(25,27,39,27)+'<ellipse cx="32" cy="32.5" rx="2.6" ry="2" fill="#1b1340"/>'+gxSmile(32,36,3.4)+gxCheeks(20,44,33)+'<circle cx="50" cy="52" r="5" fill="'+c+'"/><path d="M28,45 l1.2,2.4 l2.6,.4 l-1.9,1.8 l.4,2.6 l-2.3,-1.2 l-2.3,1.2 l.4,-2.6 l-1.9,-1.8 l2.6,-.4 z" fill="#fde68a"/>';},
+ moth:function(c,d,l){return '<path d="M30,28 Q6,6 6,30 Q8,46 30,38 Z" fill="'+c+'"/><path d="M34,28 Q58,6 58,30 Q56,46 34,38 Z" fill="'+c+'"/><path d="M30,38 Q14,44 14,56 Q26,54 31,42 Z" fill="'+d+'"/><path d="M34,38 Q50,44 50,56 Q38,54 33,42 Z" fill="'+d+'"/><circle cx="16" cy="26" r="5" fill="'+l+'" opacity=".8"/><circle cx="48" cy="26" r="5" fill="'+l+'" opacity=".8"/><circle cx="14" cy="38" r="3" fill="'+l+'" opacity=".7"/><circle cx="50" cy="38" r="3" fill="'+l+'" opacity=".7"/>'
+   +'<ellipse cx="32" cy="36" rx="5.5" ry="14" fill="#6b4f8e"/><circle cx="32" cy="20" r="7.5" fill="#6b4f8e"/><path d="M28,14 Q24,6 20,8 M36,14 Q40,6 44,8" stroke="#6b4f8e" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="8" r="1.6" fill="'+l+'"/><circle cx="44" cy="8" r="1.6" fill="'+l+'"/>'+gxEyes(29,19,35,19,2.2);},
+ kitten:function(c,d,l){return '<path d="M16,6 L26,20 L12,24 Z" fill="'+c+'"/><path d="M48,6 L38,20 L52,24 Z" fill="'+c+'"/><path d="M17,11 L23,19 L15,21 Z" fill="'+l+'"/><path d="M47,11 L41,19 L49,21 Z" fill="'+l+'"/><path d="M52,48 Q64,44 58,32 Q64,36 62,48 Q60,56 52,52 Z" fill="'+c+'"/><ellipse cx="32" cy="46" rx="17" ry="14" fill="'+c+'"/><circle cx="32" cy="29" r="15" fill="'+c+'"/>'
+   +'<ellipse cx="25" cy="27" rx="3.6" ry="4" fill="#facc15"/><ellipse cx="39" cy="27" rx="3.6" ry="4" fill="#facc15"/><ellipse cx="25" cy="27" rx="1.3" ry="3.4" fill="#1b1340"/><ellipse cx="39" cy="27" rx="1.3" ry="3.4" fill="#1b1340"/><path d="M30,33 L34,33 L32,35.4 Z" fill="#f472b6"/><path d="M14,32 L22,33 M14,36 L22,35 M50,32 L42,33 M50,36 L42,35" stroke="'+l+'" stroke-width="1" opacity=".8"/>'+gxSmile(32,38,3)
+   +'<circle cx="32" cy="48" r="7" fill="'+d+'" opacity=".5"/><ellipse cx="32" cy="48" rx="12" ry="3.4" fill="none" stroke="#e9d5ff" stroke-width="1" opacity=".8"/>';},
+ blob:function(c,d,l){return '<path d="M32,8 Q58,10 58,38 Q56,58 32,58 Q8,58 6,38 Q6,10 32,8 Z" fill="'+c+'"/><ellipse cx="32" cy="46" rx="16" ry="9" fill="'+l+'" opacity=".6"/><path d="M18,10 Q14,2 10,6 M46,10 Q50,2 54,6" stroke="'+d+'" stroke-width="3" fill="none" stroke-linecap="round"/>'+gxEyes(24,32,40,32,3.4)+gxSmile(32,40,4)+gxCheeks(18,46,38);}
+};
+
+// Draw an alien pet: pet is a pet def {shape,color}, s = pixel size
+function gxPetSvg(pet,s,opt){
+  var fn=GX_BODIES[(pet&&pet.shape)||'blob']||GX_BODIES.blob;
+  var c=(pet&&pet.color)||'#a78bfa';
+  var body=fn(c,gxShade(c,-.28),gxShade(c,.5));
+  var bob=(opt&&opt.still)?'':'animation:float 3s ease-in-out infinite;';
+  return '<svg viewBox="0 0 64 64" style="width:'+s+'px;height:'+s+'px;'+bob+'filter:drop-shadow(0 3px 6px rgba(0,0,0,.4))">'+body+'</svg>';
+}
+
+// Orcalus in a spacesuit: helmet bubble, suit collar, antenna, backpack, star patch
+function getOrcalusSuitSvg(s){
+  return'<svg viewBox="0 0 110 100" style="width:'+s+'px;height:'+s+'px;animation:float 3s ease-in-out infinite;filter:drop-shadow(0 3px 8px rgba(0,0,0,.4))">'
+    +'<rect x="22" y="38" width="12" height="22" rx="4" fill="#cbd5e1"/><rect x="24" y="42" width="8" height="3" rx="1.5" fill="#22d3ee"/><rect x="24" y="48" width="8" height="3" rx="1.5" fill="#f472b6"/>'
+    +'<ellipse cx="55" cy="56" rx="38" ry="24" fill="#1a1a2e"/>'
+    +'<ellipse cx="55" cy="64" rx="26" ry="16" fill="#f0f4f8"/>'
+    +'<path d="M55,32 L65,50 L45,50 Z" fill="#1a1a2e"/>'
+    +'<path d="M20,56 Q10,44 6,50 Q10,60 20,62 Z" fill="#1a1a2e"/><path d="M20,56 Q10,63 6,59 Q10,51 20,54 Z" fill="#1a1a2e"/>'
+    +'<path d="M40,64 Q28,75 24,70 Q32,62 40,62 Z" fill="#1a1a2e"/>'
+    +'<rect x="50" y="50" width="12" height="26" rx="5" fill="#e2e8f0" transform="rotate(-8 56 63)"/>'
+    +'<rect x="38" y="52" width="22" height="9" rx="4" fill="#e2e8f0" opacity=".95"/>'
+    +'<path d="M46,63 l1.6,3.2 l3.6,.5 l-2.6,2.5 l.6,3.6 l-3.2,-1.7 l-3.2,1.7 l.6,-3.6 l-2.6,-2.5 l3.6,-.5 z" fill="#fbbf24"/>'
+    +'<ellipse cx="76" cy="47" rx="11" ry="8" fill="#f0f4f8"/>'
+    +'<circle cx="78" cy="47" r="3.5" fill="#1a1a2e"/><circle cx="79" cy="46" r="1.2" fill="white"/>'
+    +'<path d="M60,61 Q65,64 70,61" stroke="#555" stroke-width="1.5" fill="none" stroke-linecap="round"/>'
+    +'<circle cx="75" cy="46" r="23" fill="#bae6fd" fill-opacity=".16" stroke="#e0f2fe" stroke-width="2.4"/>'
+    +'<path d="M62,36 Q68,28 78,27" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".75"/>'
+    +'<rect x="52" y="56" width="14" height="5" rx="2.5" fill="#cbd5e1" stroke="#94a3b8" stroke-width=".8"/>'
+    +'<line x1="62" y1="25" x2="60" y2="14" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round"/><circle cx="60" cy="13" r="3" fill="#f472b6"/>'
+    +'</svg>';
+}
+
+// Planet drawn as a coloured ball with bands/rings, used on the Star Map and travel screen
+function gxPlanetSvg(p,s){
+  var c=p.c,d=gxShade(c,-.35),l=gxShade(c,.35),id='pg'+p.id.replace(/[^a-z]/gi,'');
+  var extra='';
+  if(p.id==='saturn')extra='<ellipse cx="50" cy="52" rx="46" ry="12" fill="none" stroke="'+l+'" stroke-width="5" opacity=".85" transform="rotate(-18 50 52)"/>';
+  if(p.id==='jupiter')extra='<path d="M18,38 Q50,30 82,38 M16,50 Q50,44 84,50 M20,62 Q50,70 80,62" stroke="'+d+'" stroke-width="4" fill="none" opacity=".55"/><ellipse cx="62" cy="55" rx="8" ry="5" fill="#ef4444" opacity=".7"/>';
+  if(p.id==='mars')extra='<ellipse cx="50" cy="16" rx="14" ry="5" fill="#fff" opacity=".75"/><circle cx="36" cy="48" r="5" fill="'+d+'" opacity=".5"/><circle cx="62" cy="62" r="7" fill="'+d+'" opacity=".4"/>';
+  if(p.id==='moon'||p.id==='mercury')extra='<circle cx="36" cy="40" r="7" fill="'+d+'" opacity=".45"/><circle cx="62" cy="58" r="9" fill="'+d+'" opacity=".4"/><circle cx="64" cy="32" r="4" fill="'+d+'" opacity=".45"/>';
+  if(p.id==='venus')extra='<path d="M16,40 Q50,30 84,44 M18,58 Q50,70 82,56" stroke="#fff" stroke-width="5" fill="none" opacity=".25"/>';
+  if(p.id==='uranus')extra='<ellipse cx="50" cy="50" rx="10" ry="46" fill="none" stroke="'+l+'" stroke-width="2.4" opacity=".7" transform="rotate(8 50 50)"/>';
+  if(p.id==='neptune')extra='<path d="M18,44 Q50,38 82,46" stroke="#fff" stroke-width="3" fill="none" opacity=".3"/><ellipse cx="38" cy="38" rx="8" ry="5" fill="'+d+'" opacity=".6"/>';
+  if(p.id==='pluto')extra='<path d="M44,56 c-9,-10 -4,-18 3,-12 c4,-7 14,1 4,12 l-3,5 z" fill="#fff" opacity=".7"/>';
+  if(p.milky){ // nebula / belt / black hole stops are not round planets
+    if(p.id==='sgra')return '<svg viewBox="0 0 100 100" style="width:'+s+'px;height:'+s+'px"><defs><radialGradient id="'+id+'"><stop offset="0" stop-color="#000"/><stop offset=".45" stop-color="#000"/><stop offset=".55" stop-color="'+c+'"/><stop offset="1" stop-color="transparent"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#'+id+')"/><ellipse cx="50" cy="50" rx="46" ry="12" fill="none" stroke="#fbbf24" stroke-width="3" opacity=".8" transform="rotate(-20 50 50)"/><circle cx="50" cy="50" r="17" fill="#000"/></svg>';
+    return '<svg viewBox="0 0 100 100" style="width:'+s+'px;height:'+s+'px"><defs><radialGradient id="'+id+'"><stop offset="0" stop-color="'+l+'"/><stop offset=".5" stop-color="'+c+'" stop-opacity=".7"/><stop offset="1" stop-color="'+d+'" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="46" fill="url(#'+id+')"/><circle cx="34" cy="38" r="2" fill="#fff"/><circle cx="64" cy="58" r="2.4" fill="#fff"/><circle cx="52" cy="28" r="1.4" fill="#fff"/><circle cx="42" cy="66" r="1.6" fill="#fff"/><circle cx="70" cy="40" r="1.6" fill="#fff"/></svg>';
+  }
+  return '<svg viewBox="0 0 100 100" style="width:'+s+'px;height:'+s+'px;overflow:visible"><defs><radialGradient id="'+id+'" cx=".36" cy=".32" r=".9"><stop offset="0" stop-color="'+l+'"/><stop offset=".55" stop-color="'+c+'"/><stop offset="1" stop-color="'+d+'"/></radialGradient><clipPath id="'+id+'c"><circle cx="50" cy="50" r="38"/></clipPath></defs>'
+    +'<circle cx="50" cy="50" r="38" fill="url(#'+id+')"/><g clip-path="url(#'+id+'c)">'+(p.id==='saturn'?'':extra)+'</g>'+(p.id==='saturn'?extra:'')+'</svg>';
+}
+
+// Little ship for the travel animation
+function gxShipSvg(s){
+  return '<svg viewBox="0 0 80 80" style="width:'+s+'px;height:'+s+'px"><path d="M40,6 Q54,24 54,52 L40,60 L26,52 Q26,24 40,6 Z" fill="#e2e8f0"/><circle cx="40" cy="30" r="7" fill="#22d3ee"/><circle cx="38" cy="28" r="2" fill="#fff" opacity=".8"/><path d="M26,44 L12,58 L26,56 Z" fill="#a78bfa"/><path d="M54,44 L68,58 L54,56 Z" fill="#a78bfa"/><path d="M34,60 Q40,78 46,60 Z" fill="#fb923c"/><path d="M37,60 Q40,70 43,60 Z" fill="#fde68a"/></svg>';
+}
+
+var n=0;
+function card(art,title,sub,why){n++;return '<div class="c">'+art+'<b>'+n+'. '+title+'</b><i>'+sub+'</i>'+(why?'<p>'+why+'</p>':'')+'</div>';}
+var h='<h2>Orcalus in his spacesuit</h2><div class="grid">'+'<div class="c">'+getOrcalusSuitSvg(150)+'<b>Orcalus</b></div></div>';
+h+='<h2>Planets and Milky Way stops</h2><div class="grid">';
+GX_ALL.forEach(function(p){h+='<div class="c">'+gxPlanetSvg(p,96)+'<b>'+p.name+'</b><i>'+p.cost+' fuel</i></div>';});
+h+='</div><h2>Alien pets</h2><div class="grid">';
+GX_ALL.forEach(function(p){p.pets.forEach(function(pt,i){h+=card(gxPetSvg(pt,96),pt.name,p.name+' · pet '+(i+1)+' · eats '+pt.food,pt.why);});});
+h+='</div>';
+document.body.insertAdjacentHTML('beforeend',h);
+</script></body></html>
