@@ -174,3 +174,10 @@ document.body.insertAdjacentHTML('beforeend',h);
 </script></body></html>'''
 open(os.path.join(root,'galaxy-gallery.html'),'w',encoding='utf-8').write(gal)
 print('built galaxy-gallery.html')
+
+# post-launch wording for the Mission Control card (Galaxy is live once this page is open)
+s=open(os.path.join(root,'galaxy.html'),encoding='utf-8').read()
+a="sub='Orcalus says something big launches after winter break. You earned it! 🚀';"
+b="sub='Story Quest decoded the signal, and Galaxy HQ is your mission now! Finish more worlds to bring your crew along. 🚀';"
+assert a in s; s=s.replace(a,b)
+open(os.path.join(root,'galaxy.html'),'w',encoding='utf-8').write(s)
