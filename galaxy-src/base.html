@@ -4067,9 +4067,9 @@ function saveStoryTemplate(){
 }
 
 // Mission Control card: one card for the Galaxy teaser + Story Quest.
-// Dec 14-19 locked teaser with countdown, from Dec 20 playable; each cleared Story Quest world decodes 1 of 4 signal bars.
-var SQ_TEASER='2026-12-14', SQ_UNLOCK='2026-12-20';
-var SQ_WORLDS=[[1,5],[6,8],[9,10],[11,17]];
+// Dec 14-Jan 3 locked teaser with countdown, from Jan 4 playable; each cleared Story Quest world decodes 1 of 4 signal bars.
+var SQ_TEASER='2026-12-14', SQ_UNLOCK='2027-01-04';
+var SQ_WORLDS=[[1,2],[3,4],[5,5],[6,7]];
 var _sqDone={};
 try{var _sqLS=JSON.parse(localStorage.getItem('storyQuestV2')||'null');if(_sqLS&&_sqLS.done)_sqDone=_sqLS.done;}catch(e){}
 function sqWorldsCleared(){

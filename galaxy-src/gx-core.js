@@ -519,8 +519,8 @@ function gxTxt(s){ return String(s).replace(/Zorblax/g,gxVillainName()); }
 function gxSQReady(){
   var sq=window._gxSQ,r={};
   if(sq.done[1]&&sq.a.name&&gxChar(sq.a.name).name)r.hero=gxChar(sq.a.name);
-  if(sq.done[6]&&sq.a.sk&&gxChar(sq.a.sk).name)r.sidekick=gxChar(sq.a.sk);
-  if(sq.done[7]&&sq.a.vname&&gxChar(sq.a.vname).name)r.villain=gxChar(sq.a.vname);
+  if(sq.done[3]&&sq.a.sk&&gxChar(sq.a.sk).name)r.sidekick=gxChar(sq.a.sk);
+  if(sq.done[3]&&sq.a.vname&&gxChar(sq.a.vname).name)r.villain=gxChar(sq.a.vname);
   return r;
 }
 function gxWatchStory(){
@@ -543,8 +543,8 @@ function gxCheckCrew(){
   if(!g.crew)g.crew={}; if(!g.crew.offered)g.crew.offered={};
   var ready=gxSQReady(),fresh=Object.keys(ready).filter(function(k){return !g.crew.offered[k];});
   if(!fresh.length)return;
-  var allBuilt=!!window._gxSQ.done[8];
-  // first time: offer whatever exists. later: wait until the character chapters (1-8) are finished.
+  var allBuilt=!!window._gxSQ.done[4];
+  // first time: offer whatever exists. later: wait until the character chapters (1-4) are finished.
   if(g.crew.asked&&!allBuilt)return;
   gxOfferCrew(fresh,ready);
 }

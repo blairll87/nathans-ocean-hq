@@ -8,7 +8,7 @@
 <style>
 /* VOICE: a kid's own arcade game — bold, bouncy, never a worksheet.
    IDEA: a retro game cartridge: level map, quests, XP, boss chapters.
-   PICTURE: the level map of 17 chapters across 4 worlds, snow falling.
+   PICTURE: the level map of 7 chapters across 4 worlds, snow falling.
    COLOUR+TYPE: night-ice navy, ice cyan, mint, gold; Press Start 2P headings, Nunito body.
    LAYOUT: one column, one question per screen, big tap targets. */
 :root{--bg:#0b1030;--bg2:#141a4a;--panel:#1b2260;--line:#3a46a8;--ice:#7fe3ff;--mint:#4dffb0;--gold:#ffd447;--pink:#ff5fa2;--red:#ff6b6b;--text:#f2f6ff;--dim:#b4bdec;--px:'Press Start 2P',monospace;--body:'Nunito',system-ui,sans-serif;color-scheme:dark}
@@ -131,7 +131,7 @@ const PREVIEW = /[?&]preview/.test(location.search) || (!/github\.io$|^localhost
 const FB_CONFIG={apiKey:"AIzaSyCFPPvFNiTF-Tc9e53Tp52oPw99cEGUYoA",authDomain:"nathans-ocean-hq.firebaseapp.com",projectId:"nathans-ocean-hq",storageBucket:"nathans-ocean-hq.firebasestorage.app",messagingSenderId:"25258496859",appId:"1:25258496859:web:2928e69ab8f73d559bc07e"};
 const MODELS=['claude-haiku-5-5','claude-haiku-4-5-20251001'];
 const PARENT=/[?&]parent/.test(location.search)&&!PREVIEW;
-const UNLOCK='2026-12-20';
+const UNLOCK='2027-01-04';
 const TODAY=(d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'))(new Date());
 const LOCKED=!PREVIEW&&!PARENT&&TODAY<UNLOCK;
 const LS_KEY=PREVIEW?'storyQuestPreview':'storyQuestV2';
@@ -153,136 +153,70 @@ function sceneQs(n,ex){return [
  Q(`s${n}_where`,`Where does Scene ${n} happen?`,ex[0][0],ex[0][1],{type:'place',group:`SCENE ${n}`}),
  Q(`s${n}_who`,`Who is in Scene ${n}?`,ex[1][0],ex[1][1],{type:'who',group:`SCENE ${n}`}),
  Q(`s${n}_what`,`What happens in Scene ${n}?`,ex[2][0],ex[2][1],{group:`SCENE ${n}`}),
- Q(`s${n}_say`,`What do the characters SAY in Scene ${n}?`,ex[3][0],ex[3][1],{group:`SCENE ${n}`,hint:'Write 2–3 lines. These become speech bubbles!'}),
- Q(`s${n}_end`,`How does Scene ${n} end so the player wants to keep going?`,ex[4][0],ex[4][1],{group:`SCENE ${n}`})
+ Q(`s${n}_say`,`What do the characters SAY in Scene ${n}?`,ex[3][0],ex[3][1],{group:`SCENE ${n}`,hint:'Write 2–3 lines. These become speech bubbles!'})
 ];}
 function placeQs(n,opt){const g=`PLACE ${n}`+(opt?' (BONUS)':'');return [
  Q(`p${n}_name`,`What is Place ${n} called?`,['Grandma\'s Workshop','The Thunder Bridge','Gloom\'s Castle'][n-1],['Tire Mountain','The Pipe Tunnels','The Magnet Tower'][n-1],{group:g,opt}),
  Q(`p${n}_sense`,`What does Place ${n} look, sound, and smell like?`,['Wind chimes everywhere, smells like engine oil','A long rope bridge, thunder booming, smells like rain','Black clouds, cold drips, smells like burnt toast'][n-1],['Huge tire piles, squeaky, smells like rubber','Dark and echoey, drip-drip sounds, smells like old pennies','A tall metal tower that hums, smells like batteries'][n-1],{group:g,opt}),
  Q(`p${n}_hidden`,`What is hidden in Place ${n}?`,['A secret map under the floor','A missing board — and a long fall','Grandma\'s ship in a cage'][n-1],['A door to a tunnel','A sleeping robot dog','The owner\'s old toolbox'][n-1],{group:g,opt}),
- Q(`p${n}_why`,`Why does the hero go to Place ${n}?`,['To find clues about Grandma','It\'s the only way to the castle','To rescue Grandma'][n-1],['To hide from the Magnet Queen','To sneak under the Crusher','To face the Magnet Queen'][n-1],{group:g,opt})
 ];}
 
 const CH=[
- // ───── THE HERO
+ // ───── WORLD 1: HERO HQ
  {n:1,sec:'THE HERO',ic:'🦸',title:'Meet Your Hero',type:'plan',
   say:"Every great game starts with a hero. Let's meet yours! Stuck? Tap 'Show me an example' to see two example heroes: Kai Storm and Bolt the robot.",
   qs:[Q('name',"What is your hero's name? Does it mean something?","Kai Storm — 'Storm' because wind follows him everywhere","Bolt — named after the one bolt holding his head on"),
       Q('kind','What kind of person or creature is your hero?',"A 12-year-old kid","A small robot made from junk",{hint:'A kid? An animal? A robot? An alien? Something brand new?'}),
-      Q('age','How old is your hero?',"12","Built 3 years ago, but acts like he's 100"),
       Q('look','What does your hero look like? What do people notice first?',"Messy hair that's always blowing, even indoors","One big glowing eye and a dented, rusty body"),
-      Q('wear','What does your hero wear or always carry?',"A beat-up skateboard with wings painted on it","A tiny toolbox strapped to his back")]},
- {n:2,sec:'THE HERO',ic:'🔨',title:'Make Your Hero in Scratch',type:'build',
-  say:"Time to bring your hero to life in Scratch! First pick HOW you'll make them. Then do every step and check the box.",
-  recap:['name','kind','look','wear']},
- {n:3,sec:'THE HERO',ic:'🏠',title:'Where They Come From',type:'plan',
-  say:"Every hero has a past. Where did yours come from?",
-  qs:[Q('home','Where did your hero grow up? What was it like?',"Sky Harbor, a city floating on clouds. Windy and loud.","A giant junkyard where broken machines get tossed"),
-      Q('family',"Who is your hero's family?","His grandma, who fixes airships","No family — just the old junkyard owner who built him"),
-      Q('changed','What happened before the story that changed everything?',"A storm knocked Grandma's ship out of the sky","The junkyard owner disappeared one night"),
-      Q('proud','What is a moment your hero is really proud of?',"Winning the Sky Race when nobody thought he could","Fixing a broken robot dog all by himself"),
-      Q('mistake','What is a mistake your hero still thinks about?',"Showing off and crashing Grandma's ship","Running away when another robot needed help")]},
- {n:4,sec:'THE HERO',ic:'🧠',title:'Inside Their Head',type:'plan',
-  say:"Now let's go inside your hero's head. What do they want, fear, and hide?",
-  qs:[Q('why','Why does your hero want to be a hero? Or do they NOT want to, at first?',"He doesn't want to be — he just wants Grandma back","He wants to prove junk robots matter too"),
+      Q('changed','What happened before the story that changed everything?',"A storm knocked Grandma's ship out of the sky","The junkyard owner who built him disappeared one night"),
+      Q('why','Why does your hero want to be a hero? Or do they NOT want to, at first?',"He doesn't want to be — he just wants Grandma back","He wants to prove junk robots matter too"),
       Q('good','What is your hero really good at? (A power or a skill)',"Controlling the wind","Building anything out of trash"),
-      Q('bad','What is your hero bad at?',"Being patient. He rushes into everything.","Talking to new people. He beeps when he's nervous."),
       Q('fear','What is your hero scared of?',"Falling","Being thrown away again"),
       Q('secret','What is a secret nobody knows about your hero?',"His wind power gets weaker when he's angry","He kept a piece of the owner's old hat"),
-      Q('never','What would your hero NEVER do, even to win?',"Leave a friend behind","Steal parts from another robot")]},
- {n:5,sec:'THE HERO',ic:'📓',title:'Personality + Hero Notebook',type:'plan',
-  say:"Last hero chapter! Let's find your hero's personality. Then you get a notebook for anything else you know about them.",
-  qs:[Q('words','Pick 3 words that describe your hero.',"reckless, loyal, funny","shy, smart, kind",{type:'chips'}),
-      Q('laughmad','What makes your hero laugh? What makes them mad?',"Laughs at bad jokes. Mad when people call him 'just a kid.'","Laughs when his eye flickers. Mad when people litter."),
-      Q('fun','What does your hero do for fun on a normal day?',"Skateboarding off rooftops","Collecting shiny bottle caps"),
-      Q('matters','Who matters most to your hero?',"Grandma","His robot dog, Gizmo"),
+      Q('words','Pick 3 words that describe your hero.',"reckless, loyal, funny","shy, smart, kind",{type:'chips'}),
       Q('catch',"What is your hero's catchphrase when things go wrong?","Let's ride the wind!","Beep… I mean, let's do this!"),
-      Q('change','How will your hero be DIFFERENT at the end of the story?',"He learns to slow down and make a plan","He stops hiding and believes in himself"),
-      Q('heroNotes','Hero Notebook: What else do you know about your hero?',"Kai hates socks. He has a scar from his first skateboard crash.","Bolt hums when he's happy. He's afraid of magnets.",{type:'notebook',spark:'hero',hint:'Add as many notes as you want. Tap ✨ Spark for a question to get you thinking.'})]},
- // ───── MISSION + VILLAIN
- {n:6,sec:'THE MISSION + THE VILLAIN',ic:'🎯',title:'The Mission + Sidekick',type:'plan',
-  say:"What is your hero's big mission? And who comes along to help?",
+      Q('heroNotes','Hero Notebook: What else do you know about your hero?',"Kai hates socks. He has a scar from his first skateboard crash.","Bolt hums when he's happy. He's afraid of magnets.",{type:'notebook',spark:'hero',opt:true,hint:'Add as many notes as you want. Tap ✨ Spark for a question to get you thinking.'})]},
+ {n:2,sec:'THE HERO',ic:'🔨',title:'Make Your Hero in Scratch',type:'build',
+  say:"Time to bring your hero to life in Scratch! First pick HOW you'll make them. Then do every step and check the box.",
+  recap:['name','kind','look']},
+ // ───── WORLD 2: VILLAIN'S LAIR
+ {n:3,sec:'THE MISSION + THE VILLAIN',ic:'👾',title:'The Mission + Villain',type:'plan',
+  say:"What is your hero's big mission? Who comes along to help? And who is trying to stop them?",
   qs:[Q('want','What does your hero want more than anything?',"To find Grandma, who's lost in the storm clouds","To find the junkyard owner who built him",{group:'THE MISSION'}),
       Q('start','What moment starts the adventure? What goes wrong?',"A message in a bottle falls from the sky — it's from Grandma!","He finds the owner's hat with a strange map inside",{group:'THE MISSION'}),
-      Q('forced','Does your hero WANT to go, or are they forced to?',"He wants to go right away. Way too fast!","He's forced — the junkyard is getting crushed",{group:'THE MISSION'}),
-      Q('thisHero','Why does it have to be THIS hero?',"Only wind power can get through the storm","Only a small robot can fit through the pipes",{group:'THE MISSION'}),
-      Q('fail','What happens if your hero fails?',"Grandma is lost forever","Every robot in the junkyard gets crushed",{group:'THE MISSION'}),
-      Q('win','What will the world be like if your hero wins?',"Sky Harbor gets its sunlight back","The junkyard becomes a home for robots",{group:'THE MISSION'}),
       Q('sk','Who is the sidekick? Name, and what kind of creature or person?',"Mo, a grumpy flying cat","Sprocket, a nervous little drone",{group:'THE SIDEKICK'}),
-      Q('skMet','How did the hero and sidekick meet?',"Mo crashed into Kai's skateboard","Bolt fixed Sprocket's broken propeller",{group:'THE SIDEKICK'}),
-      Q('skGood',"What is the sidekick good at that the hero isn't?","Mo is patient and can see really far","Sprocket can fly and scout ahead",{group:'THE SIDEKICK'}),
-      Q('skArgue','Do they ever argue? About what?',"Mo thinks Kai is way too reckless","They argue about who's more scared",{group:'THE SIDEKICK'})]},
- {n:7,sec:'THE MISSION + THE VILLAIN',ic:'👾',title:'The Villain',type:'plan',
-  say:"Every hero needs a villain. Let's make yours unforgettable!",
-  qs:[Q('vname',"What is the villain's name? What kind of creature or person?","Captain Gloom, a storm pirate","The Magnet Queen, a giant robot"),
-      Q('vlook','What does the villain look like?',"A storm cloud for a cape and lightning eyes","Huge magnet hands and a crown made of scrap"),
-      Q('vwant','What does the villain WANT? (Villains want things too!)',"To keep all the sunlight for himself","To pull every robot into her army"),
-      Q('vpast','What happened to make the villain this way?',"His city was always cold and dark, so he got jealous","She was thrown away too, and it made her angry"),
-      Q('vpower',"What is the villain's power or trick?","He makes thunderstorms","Her magnets pull metal toward her"),
-      Q('vweak',"What is the villain's weakness?","Bright light makes him weak","Plastic and wood — her magnets don't work on them"),
-      Q('vmet','Have the hero and villain met before?',"Yes! Captain Gloom took Grandma's ship","No — but she already knows who Bolt is"),
-      Q('vhelp','Does the villain have helpers or minions?',"Thunder bats","Mini magnet bots"),
-      Q('vfun','What is one thing that makes the villain funny or a little likable?',"He's secretly afraid of the dark","She hums songs when she thinks nobody's listening"),
-      Q('vcatch',"What is the villain's catchphrase?","Rain on your parade!","Come to me, little metal!"),
-      Q('villainNotes','Villain Notebook: What else do you know about your villain?',"Captain Gloom has a pet raincloud named Drizzle.","The Magnet Queen collects spoons.",{type:'notebook',spark:'villain'})]},
- {n:8,sec:'THE MISSION + THE VILLAIN',ic:'🔨',title:'Make Your Villain + Sidekick',type:'build',
+      Q('vname',"What is the villain's name? What kind of creature or person?","Captain Gloom, a storm pirate","The Magnet Queen, a giant robot",{group:'THE VILLAIN'}),
+      Q('vlook','What does the villain look like?',"A storm cloud for a cape and lightning eyes","Huge magnet hands and a crown made of scrap",{group:'THE VILLAIN'}),
+      Q('vwant','What does the villain WANT? (Villains want things too!)',"To keep all the sunlight for himself","To pull every robot into her army",{group:'THE VILLAIN'}),
+      Q('vpast','What happened to make the villain this way?',"His city was always cold and dark, so he got jealous","She was thrown away too, and it made her angry",{group:'THE VILLAIN'}),
+      Q('vweak',"What is the villain's weakness?","Bright light makes him weak","Plastic and wood — her magnets don't work on them",{group:'THE VILLAIN'}),
+      Q('vcatch',"What is the villain's catchphrase?","Rain on your parade!","Come to me, little metal!",{group:'THE VILLAIN'}),
+      Q('villainNotes','Villain Notebook: What else do you know about your villain?',"Captain Gloom has a pet raincloud named Drizzle.","The Magnet Queen collects spoons.",{type:'notebook',spark:'villain',opt:true})]},
+ {n:4,sec:'THE MISSION + THE VILLAIN',ic:'🔨',title:'Make Your Villain + Sidekick',type:'build',
   say:"Bring your villain and sidekick into Scratch! Then make your hero and villain TALK to each other.",
   recap:['vname','vlook','vcatch','sk','catch']},
- // ───── THE WORLD
- {n:9,sec:'THE WORLD',ic:'🗺️',title:'Your World',type:'plan',
-  say:"Where does your story happen? Let's build your world. Then you'll draw a map of it!",
-  qs:[Q('wname','What is the name of your world or land?',"The Cloud Kingdoms","Scrap City",{group:'THE WHOLE WORLD'}),
-      Q('wtime','Is it the past, the future, or now? Real or made-up?',"Made-up, kind of like the future","The future, after people left their robots behind",{group:'THE WHOLE WORLD'}),
-      Q('wweather','What is the weather like there?',"Super windy, with surprise thunderstorms","Foggy and rainy. Rust everywhere.",{group:'THE WHOLE WORLD'}),
-      Q('wwho','Who lives there besides your characters?',"Sky sailors and giant cloud whales","Robots, rats, and a few lost humans",{group:'THE WHOLE WORLD'}),
-      Q('wrule','What is one rule that is DIFFERENT from our world?',"If you fall off a cloud, you bounce","Robots can sleep and dream",{group:'THE WHOLE WORLD',hint:'Like: gravity goes sideways, or animals can talk.'}),
-      Q('wdanger','What is the most dangerous thing in your world?',"Lightning storms","The Crusher machine",{group:'THE WHOLE WORLD'}),
-      ...placeQs(1),...placeQs(2),...placeQs(3,true),
-      Q('worldNotes','World Notebook: What else do you know about your world?',"Cloud whales sing at sunset.","Batteries are used as money.",{type:'notebook',spark:'world'}),
-      Q('map','Draw a MAP of your world on paper. Show where each place is. Then add a photo of it!',"Kai's map: 3 clouds connected by bridges","Bolt's map: a junkyard with tunnels underneath",{type:'photo'})]},
- {n:10,sec:'THE WORLD',ic:'🔨',title:'Build Your World',type:'build',
-  say:"Build your places as backdrops, make a title screen, and make your hero WALK. This is when it starts to feel like a real game!",
-  recap:['wname','p1_name','p2_name','p3_name'],
-  ask:Q('title','What is your game called?',"Storm Chaser","Junk Hero")},
- // ───── THE STORY
- {n:11,sec:'THE STORY',ic:'🎬',title:'The Beginning',type:'plan',
-  say:"Now we plan the actual story, like comic panels. This chapter is the beginning: Scenes 1 and 2.",
-  qs:[Q('first','What is the very FIRST thing the player sees?',"Kai skating across a cloud, wind blowing","Bolt waking up in a pile of junk",{group:'BIG PICTURE'}),
-      Q('learn','How does the player find out what the mission is?',"Grandma's bottle message falls and Kai reads it","Sprocket flies in yelling 'The Crusher is coming!'",{group:'BIG PICTURE'}),
-      ...sceneQs(1,[["Grandma's Workshop","Tire Mountain"],["Kai and Mo","Bolt and Sprocket"],["Kai finds Grandma's message","Bolt finds the hat with a map"],["Kai: 'Grandma?!' Mo: 'This is a bad idea.'","Bolt: 'Beep! A map!' Sprocket: 'Uh oh.'"],["Thunder booms. Someone is watching…","The ground shakes. Something BIG is coming."]]),
-      ...sceneQs(2,[["The Thunder Bridge","The Pipe Tunnels"],["Kai, Mo, and Captain Gloom","Bolt, Sprocket, and the Magnet Queen"],["Captain Gloom blocks the bridge","The Magnet Queen pulls Bolt toward her"],["Gloom: 'Rain on your parade!' Kai: 'Let's ride the wind!'","Queen: 'Come to me, little metal!' Bolt: 'Nope!'"],["Kai jumps… and the scene goes dark","Bolt slips into a pipe and falls down, down, down"]])]},
- {n:12,sec:'THE STORY',ic:'🔨',title:'Build Scenes 1–2',type:'build',
-  say:"Build your first two scenes. The backdrop switches, characters appear and talk, and the player presses SPACE to keep going.",
-  recap:['s1_what','s2_what']},
- {n:13,sec:'THE STORY',ic:'⚡',title:'The Middle',type:'plan',
-  say:"The middle is where things get HARD for your hero. Scenes 3 and 4!",
-  qs:[Q('giveup','When does your hero almost give up?',"When Mo gets hurt in the storm","When the Magnet Queen catches Sprocket",{group:'BIG PICTURE'}),
-      Q('fearShows',"How does your hero's fear show up here?","He has to jump a huge gap — and he's scared of falling","He gets stuck in a trash can, like being thrown away",{group:'BIG PICTURE',hint:'Look back at what your hero is scared of (Chapter 4).'}),
-      Q('skHelp','Does the sidekick help, or mess things up?',"Mo spots a path Kai missed","Sprocket panics and sets off an alarm",{group:'BIG PICTURE'}),
-      ...sceneQs(3,[["The Thunder Bridge","The Pipe Tunnels"],["Kai and Mo","Bolt alone"],["Mo gets hit by lightning and Kai has to carry him","Bolt is lost in the dark and wants to quit"],["Kai: 'I can't do this.' Mo: 'Slow down. Think.'","Bolt: 'Beep… nobody needs a junk robot.'"],["Kai sees Grandma's ship far away!","A tiny light blinks. It's Sprocket!"]]),
-      ...sceneQs(4,[["Gloom's Castle","The Magnet Tower"],["Kai, Mo, and Captain Gloom","Bolt, Sprocket, and the Magnet Queen"],["Kai finds Grandma locked in a cage","Bolt sees the Queen is about to switch on the Crusher"],["Gloom: 'You're too late!' Kai: 'Not today!'","Queen: 'Join me, or be crushed!' Bolt: 'Neither!'"],["Kai has to make a choice…","Bolt has to make a choice…"]])]},
- {n:14,sec:'THE STORY',ic:'🔨',title:'Build Scenes 3–4',type:'build',
-  say:"Build Scenes 3 and 4, and add sound effects to make them exciting!",
-  recap:['s3_what','s4_what']},
- {n:15,sec:'THE STORY',ic:'🔀',title:'The Big Choice + Endings',type:'plan',
-  say:"The coolest part: the PLAYER chooses what happens! Your game gets two different endings.",
-  qs:[Q('opt1','What is CHOICE 1 the player can pick?',"Chase Captain Gloom","Fight the Magnet Queen",{group:'THE BIG CHOICE'}),
-      Q('opt2','What is CHOICE 2 the player can pick?',"Save Grandma's falling ship","Help the Queen become good",{group:'THE BIG CHOICE'}),
-      Q('hard','Why is it a HARD choice?',"If he saves the ship, Gloom gets away","She's mean, but she's lonely too",{group:'THE BIG CHOICE'}),
-      Q('e1_where','Where does ENDING 1 happen?',"Gloom's Castle","The Magnet Tower",{type:'place',group:'ENDING 1'}),
+ // ───── WORLD 3: MAP MAKER (plan + build in one chapter)
+ {n:5,sec:'THE WORLD',ic:'🗺️',title:'Plan + Build Your World',type:'build',
+  say:"Where does your story happen? First you'll plan your world and 2 places. Then you'll build them in Scratch and make your hero WALK!",
+  recap:['wname','p1_name','p2_name','title'],
+  qs:[Q('wname','What is the name of your world or land?',"The Cloud Kingdoms","Scrap City",{group:'YOUR WORLD'}),
+      ...placeQs(1),...placeQs(2),
+      Q('title','What is your game called?',"Storm Chaser","Junk Hero",{group:'YOUR GAME'}),
+      Q('map','BONUS: Draw a MAP of your world on paper and add a photo of it!',"Kai's map: clouds connected by bridges","Bolt's map: a junkyard with tunnels underneath",{type:'photo',opt:true})]},
+ // ───── WORLD 4: STORY STUDIO
+ {n:6,sec:'THE STORY',ic:'🎬',title:'Plan Your Story',type:'plan',
+  say:"Now plan the actual story, like comic panels: 2 scenes, then a big choice the PLAYER makes, then 2 different endings!",
+  qs:[...sceneQs(1,[["Grandma's Workshop","Tire Mountain"],["Kai and Mo","Bolt and Sprocket"],["Kai finds Grandma's message","Bolt finds the hat with a map"],["Kai: 'Grandma?!' Mo: 'This is a bad idea.'","Bolt: 'Beep! A map!' Sprocket: 'Uh oh.'"]]),
+      ...sceneQs(2,[["The Thunder Bridge","The Pipe Tunnels"],["Kai, Mo, and Captain Gloom","Bolt, Sprocket, and the Magnet Queen"],["Captain Gloom blocks the bridge. Grandma's cage is on the other side!","The Magnet Queen is about to switch on the Crusher"],["Gloom: 'Rain on your parade!' Kai: 'Let's ride the wind!'","Queen: 'Come to me, little metal!' Bolt: 'Nope!'"]]),
+      Q('opt1','What is CHOICE 1 the player can pick?',"Chase Captain Gloom","Fight the Magnet Queen",{group:'THE BIG CHOICE'}),
+      Q('opt2','What is CHOICE 2 the player can pick?',"Save Grandma first","Help the Queen become good",{group:'THE BIG CHOICE'}),
       Q('e1_what','What happens in ENDING 1?',"Kai blows Gloom's storm away. The sun comes back!","Bolt builds a plastic shield and her magnets stop working",{group:'ENDING 1'}),
-      Q('e1_say','What does your hero say at the end of ENDING 1?',"'Let's ride the wind… home!'","'Junk robots matter!'",{group:'ENDING 1'}),
-      Q('e2_where','Where does ENDING 2 happen?',"Grandma's Workshop","Tire Mountain",{type:'place',group:'ENDING 2'}),
-      Q('e2_what','What happens in ENDING 2?',"Kai catches the ship. Grandma's safe, but Gloom escapes…","The Queen cries and turns off the Crusher. She joins the robots.",{group:'ENDING 2'}),
-      Q('e2_say','What does your hero say at the end of ENDING 2?',"'Grandma first. Always.'","'Everyone deserves a home.'",{group:'ENDING 2'}),
-      Q('howChanged','How is your hero different now than at the start?',"He stops rushing and makes a plan","He stands up instead of hiding",{group:'THE LAST WORD',hint:'Look back at Chapter 5. Did your hero change the way you planned?'}),
-      Q('lastLine','What is the very LAST line of the game?',"'The sky is clear… for now.'","'Welcome home, everyone.'",{group:'THE LAST WORD'})]},
- {n:16,sec:'THE STORY',ic:'🔨',title:'Build the Choice + Endings',type:'build',
-  say:"Make Scratch ASK the player to choose, then send them to Ending 1 or Ending 2!",
-  recap:['opt1','opt2','e1_what','e2_what']},
- {n:17,sec:'THE STORY',ic:'🏆',title:'Music, Test + Premiere',type:'build',final:true,
-  say:"FINAL CHAPTER! Add music, have someone test your game, then get ready for your family premiere!",
-  recap:['title']}
+      Q('e1_say','What does your hero say at the very end of ENDING 1?',"'Let's ride the wind… home!'","'Junk robots matter!'",{group:'ENDING 1'}),
+      Q('e2_what','What happens in ENDING 2?',"Kai frees Grandma, but Gloom escapes…","The Queen cries and turns off the Crusher. She joins the robots.",{group:'ENDING 2'}),
+      Q('e2_say','What does your hero say at the very end of ENDING 2?',"'Grandma first. Always.'","'Everyone deserves a home.'",{group:'ENDING 2'})]},
+ {n:7,sec:'THE STORY',ic:'🏆',title:'Build It + Premiere',type:'build',final:true,
+  say:"FINAL CHAPTER! Build your scenes, the big choice, and both endings. Add music, have someone test it, then get ready for your family premiere!",
+  recap:['s1_what','s2_what','opt1','opt2','e1_what','e2_what']}
 ];
 const WORLDS=[{k:'THE HERO',n:1,ic:'🦸',nm:'Hero HQ'},{k:'THE MISSION + THE VILLAIN',n:2,ic:'👾',nm:"Villain's Lair"},{k:'THE WORLD',n:3,ic:'🗺️',nm:'Map Maker'},{k:'THE STORY',n:4,ic:'🎬',nm:'Story Studio'}];
 const worldOf=c=>WORLDS.find(w=>w.k===c.sec);
@@ -361,7 +295,7 @@ function titleHTML(){
 }
 function mapHTML(){
   let next=0;for(const c of CH){if(!isDone(c.n)){next=c.n;break;}}
-  let h=previewBar()+top('title','TITLE')+`<div class="box">${guide(next===0?"You finished all 17 chapters! You're a real game designer now.":next===1?"This is your quest map: 4 worlds to clear! Purple chapters are BUILD chapters, where you make it in Scratch. Start with Chapter 1!":`Your next chapter is glowing: Chapter ${next}. Let's go!`)}</div>`;
+  let h=previewBar()+top('title','TITLE')+`<div class="box">${guide(next===0?"You finished all ${CH.length} chapters! You're a real game designer now.":next===1?"This is your quest map: 4 worlds to clear! Purple chapters are BUILD chapters, where you make it in Scratch. Start with Chapter 1!":`Your next chapter is glowing: Chapter ${next}. Let's go!`)}</div>`;
   for(const w of WORLDS){
     const cs=CH.filter(c=>c.sec===w.k),dn=cs.filter(c=>isDone(c.n)).length,clear=dn===cs.length;
     h+=`<div class="world${clear?' clear':''}"><div class="wl">WORLD ${w.n}</div><div class="wn">${w.ic} ${esc(w.nm)}</div><div class="wp">${clear?'🏅 CLEARED!':`${dn} OF ${cs.length} CHAPTERS`}</div></div><div class="map">`;
@@ -385,7 +319,7 @@ function introHTML(){
 function renderQ(){
   const c=chOf(V.ch),q=c.qs[V.q],tot=c.qs.length,t=q.type||'text';
   let h=top('map','MAP')+`<div class="prog">${c.qs.map((_,i)=>`<i class="${i<V.q?'on':i===V.q?'cur':''}"></i>`).join('')}</div>
-   <div class="qnum">CHAPTER ${c.n} · QUESTION ${V.q+1} OF ${tot}${q.opt?' · BONUS: SKIP IF YOU WANT':''}</div>
+   <div class="qnum">CHAPTER ${c.n} · QUESTION ${V.q+1} OF ${tot}${q.opt?' · BONUS +25 XP · SKIP IF YOU WANT':''}</div>
    ${q.group?`<div class="group">${esc(q.group)}</div>`:''}
    <div class="qtext">${esc(q.q)} <button class="speak" data-say="${esc(q.q+(q.hint?' '+q.hint:''))}" aria-label="Read out loud">🔊</button></div>
    ${q.hint?`<div class="hint">${esc(q.hint)}</div>`:''}`;
@@ -423,10 +357,11 @@ function qnav(d){
   if(d<0){if(V.q===0)V.screen='intro';else V.q--;render();return;}
   if(!q.opt&&!answered(q)){const m=q.type==='notebook'?'Add at least one note first!':q.type==='chips'?'Pick 3 words first!':q.type==='photo'?'Add a photo of your map first!':'Answer this one first! Stuck? Tap Show me an example.';toast(m);say(m);return;}
   if(V.q<c.qs.length-1){V.q++;render();return;}
+  if(c.type==='build'){V.screen='build';render();return;}
   finishChapter(c);
 }
 function finishChapter(c){
-  const first=!isDone(c.n);let xp=c.type==='build'?200:100;
+  const first=!isDone(c.n),bonus=(c.qs||[]).filter(q=>q.opt&&answered(q)).length*25;let xp=(c.type==='build'?200:100)+bonus;
   const w=worldOf(c),wasClear=CH.filter(x=>x.sec===w.k).every(x=>isDone(x.n));
   if(first){ST.done[c.n]=Date.now();}
   const cleared=first&&!wasClear&&CH.filter(x=>x.sec===w.k).every(x=>isDone(x.n));
@@ -451,7 +386,7 @@ async function notifyParent(c){
   else answers=c.qs.map(q=>{let v=ST.a[q.id];if(q.type==='photo')v=v?'(map photo added: see Parent Mode)':'';else if(q.type==='chips')v=[...(v||[]),ST.a[q.id+'_own']].filter(Boolean).join(', ');else if(Array.isArray(v))v=v.join('\n• ');return `${q.q}\n${v||'(skipped)'}`;}).join('\n\n');
   try{
     if(!window.emailjs){await new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js';s.onload=res;s.onerror=rej;document.head.appendChild(s);});window.emailjs.init(ES.publicKey);}
-    for(const to of emails)await window.emailjs.send(ES.serviceId,ES.storyTemplateId,{to_email:to,name:'Nathan',chapter:`Chapter ${c.n}: ${c.title}`,world:`World ${w.n}: ${w.nm}`,chapters_done:`${CH.filter(x=>isDone(x.n)).length} of 17`,answers});
+    for(const to of emails)await window.emailjs.send(ES.serviceId,ES.storyTemplateId,{to_email:to,name:'Nathan',chapter:`Chapter ${c.n}: ${c.title}`,world:`World ${w.n}: ${w.nm}`,chapters_done:`${CH.filter(x=>isDone(x.n)).length} of ${CH.length}`,answers});
   }catch(e){console.warn('Story Quest email failed',e);}
 }
 function showEx(){
@@ -537,7 +472,7 @@ function buildSteps(c){
       {t:`Click <b>${esc(H)}</b> on the stage to test it. 🎉`},
       {t:'Click <b>File → Save now</b>.'}]});
   }
-  if(c.n===8){
+  if(c.n===4){
     for(const [who,cat] of [[Vn,A('vcatch')||'their catchphrase'],[S,'something they would say']]){
       const w=esc(who);
       P.push({h:'MAKE '+w.toUpperCase(),s:[...methodSteps(m,w).map(t=>({t})),
@@ -551,7 +486,7 @@ function buildSteps(c){
       {t:`Click <b>${esc(Vn)}</b> and add this. The <b>wait</b> makes them take turns!`,blocks:[B('events','when 🏁 clicked'),B('control','wait (2) seconds',1),B('looks','say [second line] for (2) seconds',1)]},
       {t:'Click the green flag 🏁 to watch them talk. Change the words until it sounds right.'},{t:'Click <b>File → Save now</b>.'}]});
   }
-  if(c.n===10){
+  if(c.n===5){
     const T=A('title')||'your game name',bs=places.length?places:['Place 1','Place 2'];
     P.push({h:'NAME YOUR GAME',s:[{t:`At the top of Scratch, change "My Game" to <b>${esc(T)}</b>.`}]});
     P.push({h:'BUILD YOUR PLACES',s:[{t:'Click the <b>Stage</b> (bottom right corner).'},...bs.map(p=>({t: m==='paper'?`Draw <b>${esc(p)}</b> on paper and take a photo. Hover the <b>picture button</b> under the Stage and pick <b>⬆️ Upload Backdrop</b>. Name it <b>${esc(p)}</b>.`:m==='paint'?`Hover the <b>picture button</b> under the Stage, pick <b>🖌️ Paint</b>, and draw <b>${esc(p)}</b>. Name it <b>${esc(p)}</b>.`:`Click <b>Choose a Backdrop</b>, search for something like <b>${esc(p)}</b>, then add details. Name it <b>${esc(p)}</b>.`}))]});
@@ -563,14 +498,12 @@ function buildSteps(c){
       {t:`Still on <b>${esc(H)}</b>, add these two:`,blocks:[B('events','when [right arrow] key pressed'),B('motion','point in direction (90)',1),B('motion','move (10) steps',1),B('events','when [left arrow] key pressed'),B('motion','point in direction (-90)',1),B('motion','move (10) steps',1)],skill:'NEW SKILL: MOVING WITH ARROW KEYS'},
       {t:'Click 🏁, press SPACE, then use the arrow keys. Your hero is walking in your world! 🎮'},{t:'Click <b>File → Save now</b>.'}]});
   }
-  if(c.n===12||c.n===14){
-    const ns=c.n===12?[1,2]:[3,4];
-    if(c.n===12)P.push({h:'CONNECT THE TITLE',s:[{t:'Click the <b>Stage</b>. In your title code, drag off the last block (switch backdrop…) and put this in its place:',blocks:[B('events','broadcast [Scene 1]',1)],skill:'NEW SKILL: BROADCAST (SENDING A MESSAGE)'},{t:'In the broadcast dropdown, pick <b>New message</b> and type <b>Scene 1</b>. A broadcast is like yelling "Scene 1, GO!" to every character.'}]});
-    else P.push({h:'GET SOUNDS READY',s:[{t:'Click a character, then the <b>Sounds</b> tab. Hover the <b>speaker button</b> and pick <b>🔍 Choose a Sound</b>. Try the <b>Effects</b> section: a door creak, a whoosh, a roar!',skill:'NEW SKILL: SOUND EFFECTS'}]});
+  if(c.n===7){
+    const ns=[1,2];
+    P.push({h:'CONNECT THE TITLE',s:[{t:'Click the <b>Stage</b>. In your title code, drag off the last block (switch backdrop…) and put this in its place:',blocks:[B('events','broadcast [Scene 1]',1)],skill:'NEW SKILL: BROADCAST (SENDING A MESSAGE)'},{t:'In the broadcast dropdown, pick <b>New message</b> and type <b>Scene 1</b>. A broadcast is like yelling "Scene 1, GO!" to every character.'}]});
     for(const n of ns){
-      const where=A(`s${n}_where`)||'your place',who=Array.isArray(ST.a[`s${n}_who`])?ST.a[`s${n}_who`]:[],next=n===4?'Big Choice':'Scene '+(n+1);
+      const where=A(`s${n}_where`)||'your place',who=Array.isArray(ST.a[`s${n}_who`])?ST.a[`s${n}_who`]:[],next=n===2?'Big Choice':'Scene '+(n+1);
       const stage=[B('events',`when I receive [Scene ${n}]`),B('looks',`switch backdrop to [${where}]`,1)];
-      if(c.n===14)stage.push(B('sound','start sound [your effect]',1));
       stage.push(B('control','wait (1) seconds',1),B('control','wait until < key [space] pressed? >',1),B('events',`broadcast [${next}]`,1));
       const steps=[{t:`📖 Your plan: <i>${esc(A(`s${n}_what`)||'…')}</i>`},{t:`💬 What they say: <i>${esc(A(`s${n}_say`)||'…')}</i>`},
         {t:'Click the <b>Stage</b> and add this. The player presses SPACE to go on:',blocks:stage}];
@@ -580,17 +513,17 @@ function buildSteps(c){
       P.push({h:'SCENE '+n,s:steps});
     }
   }
-  if(c.n===16){
+  if(c.n===7){
     const o1=A('opt1')||'choice 1',o2=A('opt2')||'choice 2';
     P.push({h:'THE BIG CHOICE',s:[{t:`Click <b>${esc(H)}</b> and build this. <b>answer</b> is in Sensing. The <b>=</b> block is in Operators.`,blocks:[B('events','when I receive [Big Choice]'),B('sensing',`ask [Type 1 to ${o1} or 2 to ${o2}] and wait`,1),B('control','if < (answer) = (1) > then',1),B('events','broadcast [Ending 1]',1),B('control','else',1),B('events','broadcast [Ending 2]',1)],skill:'NEW SKILL: ASK + IF/ELSE'},{t:'The broadcasts go INSIDE the if/else block. Make new messages called <b>Ending 1</b> and <b>Ending 2</b>.'}]});
     for(const n of [1,2])P.push({h:'ENDING '+n,s:[{t:`📖 Your plan: <i>${esc(A(`e${n}_what`)||'…')}</i>`},
-      {t:'Click the <b>Stage</b> and add:',blocks:[B('events',`when I receive [Ending ${n}]`),B('looks',`switch backdrop to [${A(`e${n}_where`)||'your place'}]`,1)]},
-      {t:`Click <b>${esc(H)}</b> and add the last words:`,blocks:[B('events',`when I receive [Ending ${n}]`),B('looks','show',1),B('looks',`say [${A(`e${n}_say`)||'…'}] for (3) seconds`,1),B('looks',`say [${A('lastLine')||'the last line'}] for (3) seconds`,1)]},
+      {t:'Click the <b>Stage</b> and add:',blocks:[B('events',`when I receive [Ending ${n}]`),B('looks',`switch backdrop to [${A(`e${n}_where`)||A('s2_where')||'your place'}]`,1)]},
+      {t:`Click <b>${esc(H)}</b> and add the last words:`,blocks:[B('events',`when I receive [Ending ${n}]`),B('looks','show',1),B('looks',`say [${A(`e${n}_say`)||'…'}] for (3) seconds`,1)]},
       {t:`Hide anyone who is NOT in Ending ${n} (when I receive → hide).`},{t:`Play the game and type ${n}. Does Ending ${n} work? Save!`}]});
   }
-  if(c.n===17){
+  if(c.n===7){
     P.push({h:'PICK YOUR MUSIC',pick:'music'});
-    const mu=ST.method['17music'];
+    const mu=ST.method['7music'];
     if(mu==='loops')P.push({h:'SCRATCH LOOPS',s:[{t:'Click the <b>Stage</b>, then the <b>Sounds</b> tab. Hover the speaker button, pick <b>🔍 Choose a Sound</b>, and click the <b>Loops</b> section. Tap ▶ to listen. Pick your favorite!'}]});
     if(mu==='garage')P.push({h:'YOUR OWN BEAT',s:[{t:'Open <b>GarageBand</b> and make a beat for your game. About 30 seconds is plenty. It will repeat.'},{t:'Export it as an <b>MP3</b> (Share → Export Song to Disk) and get it onto the device you use for Scratch.'},{t:'In Scratch, click the <b>Stage</b> → <b>Sounds</b> tab → hover the speaker button → <b>⬆️ Upload Sound</b>.'}]});
     if(mu)P.push({h:'PLAY IT IN YOUR GAME',s:[{t:'Click the <b>Stage</b> → <b>Code</b> tab, and add this so your music plays the whole game:',blocks:[B('events','when 🏁 clicked'),B('control','forever',1),B('sound','play sound [your music] until done',1)],skill:'NEW SKILL: BACKGROUND MUSIC'}]});
@@ -600,17 +533,17 @@ function buildSteps(c){
   return P;
 }
 function renderBuild(){
-  const c=chOf(V.ch),needsMethod=[2,8,10].includes(c.n);
+  const c=chOf(V.ch),needsMethod=[2,4,5].includes(c.n);
   let h=top('map','MAP')+`<div class="px" style="font-size:.58rem;color:#c9b2ff;margin-top:10px">WORLD ${worldOf(c).n} · CHAPTER ${c.n} · BUILD</div><div class="px" style="font-size:1rem;margin:10px 0;line-height:1.6">${c.ic} ${esc(c.title.toUpperCase())}</div><div class="box">${guide(c.say)}</div>`;
   const rc=c.recap.filter(id=>A(id));
   h+=`<div class="recap"><div class="px" style="font-size:.5rem;color:var(--gold)">YOUR PLAN</div>${rc.length?rc.map(id=>`<div><span>${esc(qLabel(id))}</span> ${esc(A(id))}</div>`).join(''):'<div class="small">Your answers from the planning chapters show up here, so you don\'t have to remember them.</div>'}</div>`;
   if(c.ask){const q=c.ask;h+=`<div class="qtext" style="font-size:1.15rem">${esc(q.q)}</div><textarea id="ask" style="min-height:60px" placeholder="Like: ${esc(q.ex[0])} or ${esc(q.ex[1])}">${esc(ST.a[q.id]||'')}</textarea>`;}
-  if(needsMethod)h+=`<div class="skill" style="background:none;border-color:var(--gold);color:var(--gold)">FIRST, PICK ONE WAY TO MAKE ${c.n===10?'YOUR PLACES':c.n===8?'THEM':'YOUR HERO'}:</div><div class="methods">${METHODS.map(x=>`<button class="method${ST.method[c.n]===x.k?' on':''}" data-method="${x.k}"><span class="e">${x.e}</span><span>${x.t}<small>${x.s}</small></span></button>`).join('')}</div>`;
+  if(needsMethod)h+=`<div class="skill" style="background:none;border-color:var(--gold);color:var(--gold)">FIRST, PICK ONE WAY TO MAKE ${c.n===5?'YOUR PLACES':c.n===4?'THEM':'YOUR HERO'}:</div><div class="methods">${METHODS.map(x=>`<button class="method${ST.method[c.n]===x.k?' on':''}" data-method="${x.k}"><span class="e">${x.e}</span><span>${x.t}<small>${x.s}</small></span></button>`).join('')}</div>`;
   if(!needsMethod||ST.method[c.n]){
     let i=0;
     for(const p of buildSteps(c)){
       h+=`<div class="sec">${p.h}</div>`;
-      if(p.pick==='music'){h+=`<div class="methods">${[['loops','🎵',"Scratch's Loops library","Quick. Already built into Scratch."],['garage','🎹','My own beat in GarageBand','Make it, export it, upload it']].map(([k,e,t,s])=>`<button class="method${ST.method['17music']===k?' on':''}" data-music="${k}"><span class="e">${e}</span><span>${t}<small>${s}</small></span></button>`).join('')}</div>`;continue;}
+      if(p.pick==='music'){h+=`<div class="methods">${[['loops','🎵',"Scratch's Loops library","Quick. Already built into Scratch."],['garage','🎹','My own beat in GarageBand','Make it, export it, upload it']].map(([k,e,t,s])=>`<button class="method${ST.method['7music']===k?' on':''}" data-music="${k}"><span class="e">${e}</span><span>${t}<small>${s}</small></span></button>`).join('')}</div>`;continue;}
       for(const s of p.s){const id=c.n+'_'+(i++),ok=!!ST.checks[id];
         if(s.skill)h+=`<div class="skill">⚡ ${s.skill}</div>`;
         h+=`<div class="step${ok?' ok':''}"><button class="cb" data-check="${id}" aria-label="Done">${ok?'✓':''}</button><div class="tx">${s.t}${s.blocks?`<div class="blocks">${s.blocks.map(b=>`<span class="blk ${b.cat}${b.ind?' ind':''}">${esc(b.l)}</span>`).join('')}</div>`:''}</div><button class="speak" data-readstep="1" aria-label="Read out loud">🔊</button></div>`;}
@@ -625,8 +558,8 @@ function renderBuild(){
 function qLabel(id){for(const c of CH){for(const q of (c.qs||[]).concat(c.ask?[c.ask]:[]))if(q.id===id)return q.q.replace(/\?.*$/,'?');}return id;}
 function buildDone(){
   const c=chOf(V.ch);
-  if([2,8,10].includes(c.n)&&!ST.method[c.n]){toast('Pick a way to make it first!');return;}
-  if(c.n===17&&!ST.method['17music']){toast('Pick your music first!');return;}
+  if([2,4,5].includes(c.n)&&!ST.method[c.n]){toast('Pick a way to make it first!');return;}
+  if(c.n===7&&!ST.method['7music']){toast('Pick your music first!');return;}
   if(c.ask&&!A(c.ask.id)){toast('Name your game first!');return;}
   const left=document.querySelectorAll('.step:not(.ok)').length;
   if(left){const m=`Almost! ${left} step${left>1?'s':''} left. Check each box when you finish it.`;toast(m);say(m);return;}
@@ -638,13 +571,13 @@ function parentHTML(){
   const doneN=CH.filter(c=>isDone(c.n)).length;
   let h=(PARENT?`<div class="top"><a href="index.html">◀ OCEAN HQ</a><div class="xp">⭐ ${ST.xp||0} XP</div></div>`:top('title','BACK'))+`<div class="px" style="font-size:.9rem;margin:12px 0">👀 PARENT VIEW</div>
    <div class="box small">Everything Nathan has written, chapter by chapter.${PREVIEW?' In his app this sits inside Parent Mode (behind your PIN), and you get an email each time he finishes a chapter.':''}</div>
-   <div class="box"><div class="px" style="font-size:.6rem;color:var(--mint)">${doneN} OF 17 CHAPTERS DONE · ⭐ ${ST.xp||0} XP</div></div>`;
+   <div class="box"><div class="px" style="font-size:.6rem;color:var(--mint)">${doneN} OF ${CH.length} CHAPTERS DONE · ⭐ ${ST.xp||0} XP</div></div>`;
   for(const c of CH){
     h+=`<div class="box pv"><h3>${isDone(c.n)?'✅':'⬜'} WORLD ${worldOf(c).n} · CH ${c.n}: ${esc(c.title.toUpperCase())}${isDone(c.n)?' · '+new Date(ST.done[c.n]).toLocaleDateString():''}</h3>`;
     if(c.type==='build'){const n=Object.keys(ST.checks).filter(k=>k.startsWith(c.n+'_')&&ST.checks[k]).length;
       h+=`<div class="small">Build chapter${ST.method[c.n]?' · made it by: '+esc((METHODS.find(m=>m.k===ST.method[c.n])||{}).t):''} · ${n} steps checked off</div>`;
       if(c.ask)h+=`<div class="qa"><div>${esc(c.ask.q)}</div><div>${A(c.ask.id)?esc(A(c.ask.id)):'<span class="empty">not answered yet</span>'}</div></div>`;}
-    else for(const q of c.qs){
+    for(const q of (c.qs||[])){
       let v=ST.a[q.id];
       if(q.type==='photo')v=v?`<img class="photo" src="${v}" alt="Nathan's map">`:'';
       else if(q.type==='chips')v=esc([...(v||[]),ST.a[q.id+'_own']].filter(Boolean).join(', '));
@@ -662,7 +595,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;const d=t.dataset;
   if(d.say!==undefined){say(d.say);return;}
   if(d.go){V.screen=d.go;render();return;}
-  if(d.open){const c=chOf(+d.open);V.ch=c.n;V.q=0;V.screen=c.type==='build'?'build':'intro';render();return;}
+  if(d.open){const c=chOf(+d.open);V.ch=c.n;V.q=0;V.screen=c.type==='build'&&!c.qs?'build':'intro';render();return;}
   if(d.startq){V.screen='q';V.q=0;render();return;}
   if(d.qnav){qnav(+d.qnav);return;}
   if(d.showex){showEx();return;}
@@ -676,7 +609,7 @@ document.addEventListener('click',e=>{
   if(d.delnote!==undefined){const q=chOf(V.ch).qs[V.q];ST.a[q.id].splice(+d.delnote,1);save();renderQ();return;}
   if(d.spark){const l=SPARK[d.spark],s=l[Math.floor(Math.random()*l.length)];$('sparkBox').innerHTML=`<div class="spark">✨ ${esc(s)}</div>`;say(s);return;}
   if(d.method){ST.method[V.ch]=d.method;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
-  if(d.music){ST.method['17music']=d.music;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
+  if(d.music){ST.method['7music']=d.music;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
   if(d.check){ST.checks[d.check]=!ST.checks[d.check];if(ST.checks[d.check])ST.xp=(ST.xp||0)+10;save();const y=scrollY;renderBuild();scrollTo(0,y);return;}
   if(d.readstep){say(t.previousElementSibling.innerText);return;}
   if(d.builddone){buildDone();return;}
