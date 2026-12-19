@@ -6,12 +6,12 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<meta name="version" content="3.4.8">
+<meta name="version" content="3.4.9">
 <title>Nathan's Ocean HQ</title>
 <script>
 // Cache bust
 (function(){
-  var v='3.4.8';
+  var v='3.4.9';
   var url=window.location.href;
   var m=url.match(/[?&]v=([^&]*)/);
   if(!m||m[1]!==v){
@@ -1037,7 +1037,7 @@ body.theme-night {
 </div><!-- end scroll -->
 
 <!-- version footer -->
-<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.8</div>
+<div style="text-align:center;padding:6px 0 10px;font-size:.62rem;color:var(--dimmer);letter-spacing:.04em">v3.4.9</div>
 
 <!-- ═══════════════════════ BOTTOM NAV ═══════════════════════ -->
 <div class="bottom-nav">
@@ -1201,7 +1201,7 @@ body.theme-night {
       <div class="admin-panel" id="ap-story">
         <div class="admin-section">
           <div class="admin-section-title">🎮 Story Quest — Winter Break Edition</div>
-          <div style="font-size:.72rem;color:var(--dim);margin-bottom:8px">Teaser shows on Nathan's Home screen starting Dec 14. Story Quest unlocks Dec 20.</div>
+          <div style="font-size:.72rem;color:var(--dim);margin-bottom:8px">Teaser shows on Nathan's Home screen starting Dec 14. Story Quest unlocks Jan 4.</div>
           <a class="admin-btn" href="story-quest.html?parent=1" style="display:block;text-align:center;text-decoration:none">👀 See Nathan's answers</a>
           <a class="admin-btn admin-btn-secondary" href="story-quest.html?preview=1" style="display:block;text-align:center;text-decoration:none;margin-top:4px">Try it yourself (preview — doesn't touch his saves)</a>
         </div>
@@ -4155,9 +4155,9 @@ function saveStoryTemplate(){
 }
 
 // Mission Control card: one card for the Galaxy teaser + Story Quest.
-// Dec 14-19 locked teaser with countdown, from Dec 20 playable; each cleared Story Quest world decodes 1 of 4 signal bars.
-var SQ_TEASER='2026-12-14', SQ_UNLOCK='2026-12-20';
-var SQ_WORLDS=[[1,5],[6,8],[9,10],[11,17]];
+// Dec 14-Jan 3 locked teaser with countdown, from Jan 4 playable; each cleared Story Quest world decodes 1 of 4 signal bars.
+var SQ_TEASER='2026-12-14', SQ_UNLOCK='2027-01-04';
+var SQ_WORLDS=[[1,2],[3,4],[5,5],[6,7]];
 var _sqDone={};
 try{var _sqLS=JSON.parse(localStorage.getItem('storyQuestV2')||'null');if(_sqLS&&_sqLS.done)_sqDone=_sqLS.done;}catch(e){}
 function sqWorldsCleared(){
